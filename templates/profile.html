@@ -1,0 +1,128 @@
+{# templates/profile.html #}
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 data-i18n="profile_title">My Profile</h1>
+    <p data-i18n="profile_sub">Your profile is used by our ML model to find matching government schemes</p>
+  </div>
+
+  <div class="profile-layout">
+    <div class="profile-form-card">
+      <div class="profile-card-header">
+        <div class="profile-avatar">{{ current_user.name[0].upper() }}</div>
+        <div>
+          <h3>{{ current_user.name }}</h3>
+          <p>{{ current_user.email }}</p>
+        </div>
+        <span class="ml-badge">🤖 ML Profile</span>
+      </div>
+
+      <form method="post" class="profile-form">
+        <div class="form-section-title" data-i18n="personal_details">Personal Details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label data-i18n="age">Age</label>
+            <input type="number" name="age" min="1" max="120"
+                   value="{{ profile.age or '' }}" placeholder="e.g. 28" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="gender">Gender</label>
+            <select name="gender">
+              <option value="">Select Gender</option>
+              <option value="male"   {% if profile.gender=='male'   %}selected{% endif %}>Male</option>
+              <option value="female" {% if profile.gender=='female' %}selected{% endif %}>Female</option>
+              <option value="other"  {% if profile.gender=='other'  %}selected{% endif %}>Other / Prefer not to say</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="state">State</label>
+            <select name="state">
+              <option value="">Select State</option>
+              {% for st in ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'] %}
+              <option {% if profile.state==st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="district">District</label>
+            <input type="text" name="district" value="{{ profile.district or '' }}" placeholder="Your district">
+          </div>
+        </div>
+
+        <div class="form-section-title" data-i18n="socio_economic">Socio-Economic Details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label data-i18n="annual_income">Annual Income (₹)</label>
+            <input type="number" name="annual_income" min="0"
+                   value="{{ profile.annual_income|int if profile.annual_income else '' }}"
+                   placeholder="e.g. 150000" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="occupation">Occupation</label>
+            <select name="occupation" required>
+              <option value="">Select Occupation</option>
+              {% for occ, label in [('student','Student'),('farmer','Farmer / Agriculture'),('daily-wage','Daily Wage Worker'),('self-employed','Self-Employed / Business'),('govt-employee','Government Employee'),('private','Private Sector'),('unemployed','Unemployed'),('homemaker','Homemaker')] %}
+              <option value="{{ occ }}" {% if profile.occupation==occ %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="category">Social Category</label>
+            <select name="category">
+              <option value="">Select Category</option>
+              {% for cat, label in [('general','General'),('sc','SC (Scheduled Caste)'),('st','ST (Scheduled Tribe)'),('obc','OBC'),('ews','EWS'),('minority','Minority')] %}
+              <option value="{{ cat }}" {% if profile.category==cat %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Aadhaar-Linked Bank Account</label>
+            <select name="aadhaar_bank">
+              <option value="1" {% if profile.aadhaar_bank %}selected{% endif %}>Yes</option>
+              <option value="" {% if not profile.aadhaar_bank %}selected{% endif %}>No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section-title" data-i18n="additional_flags">Additional Details</div>
+        <div class="checkbox-grid">
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_student" {% if profile.is_student %}checked{% endif %}>
+            <span class="cb-icon">🎓</span>
+            <span class="cb-label" data-i18n="is_student">Currently a Student</span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_bpl" {% if profile.is_bpl %}checked{% endif %}>
+            <span class="cb-icon">📋</span>
+            <span class="cb-label" data-i18n="is_bpl">BPL Card Holder</span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_disabled" {% if profile.is_disabled %}checked{% endif %}>
+            <span class="cb-icon">♿</span>
+            <span class="cb-label" data-i18n="is_disabled">Person with Disability (PwD)</span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_widow" {% if profile.is_widow %}checked{% endif %}>
+            <span class="cb-icon">👩</span>
+            <span class="cb-label" data-i18n="is_widow">Widow / Single Mother</span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_urban" {% if profile.is_urban %}checked{% endif %}>
+            <span class="cb-icon">🏙️</span>
+            <span class="cb-label" data-i18n="is_urban">Urban Resident</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">
+            🤖 <span data-i18n="save_analyse">Save & Analyse Eligibility</span>
+          </button>
+          <a href="{{ url_for('main.dashboard') }}" class="btn-secondary" data-i18n="cancel">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1687 @@
+{# templates/chatbot_page.html #}
+{% extends "base.html" %}
+{% block title %}AI Assistant — SchemeNavigator{% endblock %}
+
+{% block extra_css %}
+<style>
+  :root {
+    --navy: #0a2463;
+    --navy-mid: #1565c0;
+    --navy-light: #e8f0fe;
+    --saffron: #e07b39;
+    --green: #2d6a4f;
+    --green-lt: #e8f5e9;
+    --border: #d0d7de;
+    --text: #1a1a2e;
+    --muted: #5f6368;
+    --bg: #f7f8fc;
+    --white: #ffffff;
+  }
+
+  .chatgpt-layout {
+    display: flex;
+    height: calc(100vh - 65px);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────── */
+  .chat-sidebar {
+    width: 270px;
+    flex-shrink: 0;
+    background: #0a1a4e;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid rgba(255, 255, 255, .07);
+  }
+
+  .sidebar-head {
+    padding: 18px 16px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, .1);
+  }
+
+  .sidebar-brand {
+    font-size: 15px;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-brand-sub {
+    font-size: 11px;
+    color: rgba(255, 255, 255, .4);
+    margin-top: 2px;
+  }
+
+  .new-chat-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .18);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .15s;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .new-chat-btn:hover {
+    background: rgba(255, 255, 255, .18);
+  }
+
+  /* Scheme quick-nav */
+  .scheme-nav-section {
+    padding: 10px 12px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+  }
+
+  .scheme-nav-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .35);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    margin-bottom: 8px;
+  }
+
+  .scheme-nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, .7);
+    font-size: 12px;
+    padding: 7px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all .12s;
+    text-align: left;
+    margin-bottom: 2px;
+  }
+
+  .scheme-nav-btn:hover {
+    background: rgba(255, 255, 255, .1);
+    color: white;
+  }
+
+  .scheme-nav-btn .snav-icon {
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .chat-history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+  }
+
+  .chat-history-list::-webkit-scrollbar {
+    width: 3px;
+  }
+
+  .chat-history-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .18);
+    border-radius: 2px;
+  }
+
+  .history-group-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .35);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    padding: 6px 8px 4px;
+    margin-top: 6px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, .7);
+    transition: background .12s;
+    overflow: hidden;
+  }
+
+  .history-item:hover {
+    background: rgba(255, 255, 255, .1);
+    color: white;
+  }
+
+  .history-item.active {
+    background: rgba(255, 255, 255, .15);
+    color: white;
+    font-weight: 600;
+  }
+
+  .history-item-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .history-del-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, .35);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+
+  .history-item:hover .history-del-btn {
+    display: block;
+  }
+
+  .history-del-btn:hover {
+    color: #ef5350;
+  }
+
+  .sidebar-user {
+    padding: 14px 16px;
+    border-top: 1px solid rgba(255, 255, 255, .1);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-avatar {
+    width: 32px;
+    height: 32px;
+    background: rgba(255, 255, 255, .15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sidebar-uname {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .85);
+  }
+
+  .sidebar-uemail {
+    font-size: 10px;
+    color: rgba(255, 255, 255, .38);
+  }
+
+  /* ── MAIN ────────────────────────────────────────────────── */
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-topbar {
+    background: white;
+    border-bottom: 1px solid #e8ecf5;
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+  }
+
+  .sidebar-toggle {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--navy);
+  }
+
+  .chat-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+    flex: 1;
+  }
+
+  .chat-model-badge {
+    background: #e8f5e9;
+    color: #1b5e20;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid #a5d6a7;
+  }
+
+  .lang-pills {
+    display: flex;
+    gap: 5px;
+  }
+
+  .lang-pill {
+    padding: 5px 13px;
+    border-radius: 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: white;
+    color: var(--navy);
+    cursor: pointer;
+    transition: all .13s;
+  }
+
+  .lang-pill.active,
+  .lang-pill:hover {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+
+  /* ── MESSAGES ────────────────────────────────────────────── */
+  .chat-messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 18% 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+    background: var(--bg);
+  }
+
+  @media(max-width:900px) {
+    .chat-messages-area {
+      padding: 16px 4% 16px;
+    }
+  }
+
+  .chat-messages-area::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .chat-messages-area::-webkit-scrollbar-thumb {
+    background: #d0d9ee;
+    border-radius: 3px;
+  }
+
+  /* Welcome */
+  .chat-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px 20px;
+    min-height: 55%;
+  }
+
+  .welcome-icon {
+    width: 76px;
+    height: 76px;
+    background: var(--navy);
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    margin: 0 auto 20px;
+  }
+
+  .chat-welcome h2 {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+
+  .chat-welcome p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .welcome-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    max-width: 680px;
+    width: 100%;
+  }
+
+  .welcome-card {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .16s;
+    box-shadow: 0 2px 8px rgba(10, 36, 99, .05);
+  }
+
+  .welcome-card:hover {
+    border-color: var(--navy);
+    box-shadow: 0 5px 18px rgba(10, 36, 99, .12);
+    transform: translateY(-2px);
+  }
+
+  .wc-emoji {
+    font-size: 20px;
+    margin-bottom: 7px;
+    display: block;
+  }
+
+  .wc-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 3px;
+  }
+
+  .wc-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* Messages */
+  .message-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 800px;
+    width: 100%;
+  }
+
+  .message-row.user-row {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+  }
+
+  .msg-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .msg-avatar.bot-av {
+    background: var(--navy);
+    color: white;
+    font-size: 18px;
+  }
+
+  .msg-avatar.user-av {
+    background: #e8ecf5;
+  }
+
+  .msg-content {
+    max-width: calc(100% - 48px);
+  }
+
+  .msg-bubble {
+    padding: 13px 17px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.65;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .bot-bubble {
+    background: white;
+    color: var(--text);
+    border: 1px solid #e0e7f3;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+  }
+
+  .user-bubble {
+    background: var(--navy);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-time {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    padding: 0 4px;
+  }
+
+  /* ── STEP NAVIGATOR CARD ─────────────────────────────────── */
+  .step-nav-card {
+    background: white;
+    border: 1.5px solid var(--navy-light);
+    border-radius: 16px;
+    padding: 20px 22px;
+    max-width: 640px;
+    box-shadow: 0 4px 16px rgba(10, 36, 99, .1);
+  }
+
+  .step-nav-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--saffron);
+  }
+
+  .step-nav-icon {
+    font-size: 24px;
+  }
+
+  .step-nav-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .step-nav-ministry {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .step-nav-benefit {
+    background: var(--green-lt);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 12px;
+    display: inline-block;
+    margin-bottom: 16px;
+    border: 1px solid #a5d6a7;
+  }
+
+  .steps-track {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .step-track-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .step-line-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .step-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all .2s;
+  }
+
+  .step-circle.done {
+    background: var(--green);
+  }
+
+  .step-circle.current {
+    background: var(--saffron);
+    box-shadow: 0 0 0 4px rgba(224, 123, 57, .25);
+  }
+
+  .step-vline {
+    width: 2px;
+    flex: 1;
+    min-height: 20px;
+    background: #e0e7f3;
+    margin: 4px 0;
+  }
+
+  .step-content-col {
+    flex: 1;
+    padding-bottom: 18px;
+  }
+
+  .step-title-row {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .step-desc-row {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .step-done-badge {
+    display: inline-block;
+    font-size: 10px;
+    background: var(--green-lt);
+    color: var(--green);
+    border-radius: 8px;
+    padding: 1px 7px;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+
+  .step-nav-docs {
+    background: #f8f9fc;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 16px;
+  }
+
+  .step-nav-docs-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+
+  .docs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .doc-chip {
+    background: var(--navy-light);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid #c5d8f5;
+  }
+
+  .step-nav-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .snav-btn {
+    background: var(--navy);
+    color: white;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+
+  .snav-btn:hover {
+    background: var(--navy-mid);
+  }
+
+  .snav-btn.secondary {
+    background: white;
+    color: var(--navy);
+    border: 1.5px solid var(--navy);
+  }
+
+  .snav-btn.secondary:hover {
+    background: var(--navy-light);
+  }
+
+  /* Chips */
+  .chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 4px 0;
+    max-width: 800px;
+  }
+
+  .page-chip {
+    background: #eef2ff;
+    border: 1.5px solid #c5d5f5;
+    color: var(--navy);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all .13s;
+    white-space: nowrap;
+  }
+
+  .page-chip:hover {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+
+  /* Typing */
+  .typing-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .typing-dots {
+    display: flex;
+    gap: 5px;
+    padding: 13px 17px;
+    background: white;
+    border: 1px solid #e0e7f3;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+  }
+
+  .typing-dots span {
+    width: 8px;
+    height: 8px;
+    background: #aab;
+    border-radius: 50%;
+    animation: typeBounce 1s infinite;
+  }
+
+  .typing-dots span:nth-child(2) {
+    animation-delay: .15s;
+  }
+
+  .typing-dots span:nth-child(3) {
+    animation-delay: .3s;
+  }
+
+  @keyframes typeBounce {
+
+    0%,
+    80%,
+    100% {
+      transform: scale(.7);
+      opacity: .5
+    }
+
+    40% {
+      transform: scale(1.1);
+      opacity: 1
+    }
+  }
+
+  /* ── INPUT ───────────────────────────────────────────────── */
+  .chat-input-area {
+    background: white;
+    border-top: 1px solid #e8ecf5;
+    padding: 14px 18%;
+    flex-shrink: 0;
+  }
+
+  @media(max-width:900px) {
+    .chat-input-area {
+      padding: 12px 4%;
+    }
+  }
+
+  .chat-input-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    background: #f3f5fb;
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 9px 12px;
+    transition: all .15s;
+  }
+
+  .chat-input-box:focus-within {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(10, 36, 99, .09);
+    background: white;
+  }
+
+  .big-chat-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    padding: 11px 0;
+    color: var(--text);
+    resize: none;
+    min-height: 44px;
+    max-height: 120px;
+  }
+
+  .big-chat-input::placeholder {
+    color: #9ba8c0;
+  }
+
+  .input-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .input-voice-btn,
+  .input-send-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: none;
+    cursor: pointer;
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .15s;
+    flex-shrink: 0;
+  }
+
+  .input-voice-btn {
+    background: #f0f4ff;
+    color: var(--navy);
+  }
+
+  .input-voice-btn:hover,
+  .input-voice-btn.recording {
+    background: #ef5350;
+    color: white;
+  }
+
+  .input-voice-btn.confirming {
+    background: #ff9800;
+    color: white;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+
+    0%,
+    100% {
+      transform: scale(1)
+    }
+
+    50% {
+      transform: scale(1.05)
+    }
+  }
+
+  .input-send-btn {
+    background: var(--navy);
+    color: white;
+  }
+
+  .input-send-btn:hover {
+    background: var(--navy-mid);
+  }
+
+  .input-send-btn:disabled {
+    background: #cdd5ea;
+    cursor: not-allowed;
+  }
+
+  .voice-status-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--navy);
+    margin-top: 8px;
+    padding: 7px 12px;
+    background: #fff3e0;
+    border-radius: 8px;
+    border: 1px solid #ffe0b2;
+  }
+
+  .voice-status-bar.show {
+    display: flex;
+  }
+
+  .vs-cancel {
+    margin-left: auto;
+    color: #ef5350;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .input-hint {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 7px;
+  }
+
+  @media(max-width:768px) {
+    .chat-sidebar {
+      display: none;
+      position: fixed;
+      left: 0;
+      top: 65px;
+      bottom: 0;
+      z-index: 300;
+    }
+
+    .chat-sidebar.mob-open {
+      display: flex;
+    }
+
+    .sidebar-toggle {
+      display: flex;
+    }
+
+    .welcome-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chatgpt-layout">
+
+  {# ── SIDEBAR ─────────────────────────────────────────────── #}
+  <aside class="chat-sidebar" id="chatSidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-brand">🤖 SchemeConnect AI</div>
+      <div class="sidebar-brand-sub">Powered by Groq · 4 languages</div>
+      <button class="new-chat-btn" onclick="startNewChat()">✏️ New Conversation</button>
+    </div>
+
+    {# Quick scheme nav #}
+    <div class="scheme-nav-section">
+      <div class="scheme-nav-label">Quick Apply Guide</div>
+      <button class="scheme-nav-btn" onclick="askSteps('Ayushman Bharat PM-JAY')">
+        <span class="snav-icon">🏥</span> Ayushman Bharat
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('PM Kisan Samman Nidhi')">
+        <span class="snav-icon">🌾</span> PM Kisan
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('Pradhan Mantri Awas Yojana')">
+        <span class="snav-icon">🏠</span> PMAY Housing
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('National Scholarship Portal')">
+        <span class="snav-icon">🎓</span> NSP Scholarships
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('PM MUDRA Yojana')">
+        <span class="snav-icon">💰</span> MUDRA Loan
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('Ujjwala Yojana')">
+        <span class="snav-icon">⛽</span> Ujjwala LPG
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('PM Fasal Bima Yojana')">
+        <span class="snav-icon">🌱</span> Fasal Bima
+      </button>
+      <button class="scheme-nav-btn" onclick="askSteps('Skill India PMKVY')">
+        <span class="snav-icon">🛠️</span> Skill India
+      </button>
+    </div>
+
+    <div class="chat-history-list">
+      <div class="history-group-label">Recent</div>
+      <div id="historyItems"></div>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-user">
+      <div class="sidebar-avatar">
+        {% if current_user._doc.get('avatar') %}
+        <img src="{{ current_user._doc.get('avatar') }}" alt="">
+        {% else %}
+        👤
+        {% endif %}
+      </div>
+      <div>
+        <div class="sidebar-uname">{{ current_user.name }}</div>
+        <div class="sidebar-uemail">{{ current_user.email }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+
+  {# ── MAIN CHAT ─────────────────────────────────────────────── #}
+  <div class="chat-main">
+
+    <div class="chat-topbar">
+      <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="chat-title" id="chatTitle">SchemeConnect AI Assistant</div>
+      <span class="chat-model-badge" id="modelBadge">🟢 Groq</span>
+      <div class="lang-pills">
+        <button class="lang-pill" onclick="pageSLang('en')">EN</button>
+        <button class="lang-pill" onclick="pageSLang('hi')">हिंदी</button>
+        <button class="lang-pill" onclick="pageSLang('ta')">தமிழ்</button>
+        <button class="lang-pill" onclick="pageSLang('te')">తెలుగు</button>
+      </div>
+    </div>
+
+    <div class="chat-messages-area" id="pageMessages">
+      <div class="chat-welcome" id="welcomeScreen">
+        <div class="welcome-icon">🤖</div>
+        <h2>SchemeConnect AI</h2>
+        <p>Ask me anything about government schemes — eligibility, documents, step-by-step apply guide — in any language
+        </p>
+        <div class="welcome-grid">
+          <div class="welcome-card" onclick="askSteps('Ayushman Bharat PM-JAY')">
+            <span class="wc-emoji">🏥</span>
+            <div class="wc-title">Ayushman Bharat</div>
+            <div class="wc-desc">₹5L health insurance — step-by-step apply</div>
+          </div>
+          <div class="welcome-card" onclick="askSteps('PM Kisan Samman Nidhi')">
+            <span class="wc-emoji">🌾</span>
+            <div class="wc-title">PM Kisan</div>
+            <div class="wc-desc">₹6000/year for farmers — how to register</div>
+          </div>
+          <div class="welcome-card" onclick="askSteps('Pradhan Mantri Awas Yojana')">
+            <span class="wc-emoji">🏠</span>
+            <div class="wc-title">PMAY Housing</div>
+            <div class="wc-desc">Home loan subsidy — application steps</div>
+          </div>
+          <div class="welcome-card" onclick="askSteps('National Scholarship Portal')">
+            <span class="wc-emoji">🎓</span>
+            <div class="wc-title">NSP Scholarship</div>
+            <div class="wc-desc">SC/ST/OBC scholarships — full guide</div>
+          </div>
+          <div class="welcome-card" onclick="askSteps('PM MUDRA Yojana')">
+            <span class="wc-emoji">💰</span>
+            <div class="wc-title">MUDRA Loan</div>
+            <div class="wc-desc">Business loans up to ₹10L — how to apply</div>
+          </div>
+          <div class="welcome-card"
+            onclick="pageAsk('What government schemes am I eligible for? My age is 28, income 120000, farmer.')">
+            <span class="wc-emoji">🔍</span>
+            <div class="wc-title">Find My Schemes</div>
+            <div class="wc-desc">Tell me your profile — I'll match schemes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-box">
+        <textarea class="big-chat-input" id="pageInput" rows="1"
+          placeholder="Ask about any government scheme — eligibility, documents, how to apply..."
+          onkeypress="handlePageKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="input-actions">
+          <button class="input-voice-btn" id="pageVoiceBtn" onclick="pageToggleVoice()" title="Voice input">🎙️</button>
+          <button class="input-send-btn" id="pageSendBtn" onclick="pageSend()" title="Send">➤</button>
+        </div>
+      </div>
+      <div class="voice-status-bar" id="voiceStatusBar">
+        <span id="voiceStatusText">🎙️ Listening… speak now</span>
+        <span class="vs-cancel" onclick="cancelVoice()">✕ Cancel</span>
+      </div>
+      <div class="input-hint">Press Enter to send · Shift+Enter for new line · 🎙️ for voice</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────
+  let pageLang = document.cookie.match(/lang=([a-z]{2})/)?.[1] || 'en';
+  let pSessionKey = null;
+  let pListening = false;
+  let pRec = null;
+  let pVoiceTranscript = '';
+  let pHistories = {};
+  let pCurId = null;
+  let pHasMessages = false;
+  let currentStepState = {};  // tracks step progress per scheme
+
+  // ── Scheme data for step navigator ──────────────────────────
+  const SCHEME_STEPS = {
+    'ayushman bharat': {
+      name: 'Ayushman Bharat – PM-JAY',
+      icon: '🏥',
+      ministry: 'Ministry of Health & Family Welfare',
+      benefit: '₹5 lakh cashless health insurance per family/year',
+      website: 'https://pmjay.gov.in',
+      helpline: '14555',
+      steps: [
+        { title: 'Check eligibility online', desc: 'Visit pmjay.gov.in → "Am I Eligible?" → enter mobile/Aadhaar. OR call 14555.' },
+        { title: 'Visit Ayushman Mitra kiosk', desc: 'Go to nearest empanelled hospital with Aadhaar card and ration card.' },
+        { title: 'Get your Golden Card', desc: 'Ayushman Mitra verifies SECC data and prints/shares your e-card on the spot.' },
+        { title: 'Use at any empanelled hospital', desc: 'Show Golden Card at hospital reception. Treatment up to ₹5L is cashless.' },
+        { title: 'Claim is handled by hospital', desc: 'Hospital submits claim to insurer directly — zero payment from you.' }
+      ],
+      docs: ['Aadhaar Card', 'Ration Card / SECC ID', 'Mobile Number']
+    },
+    'pm kisan': {
+      name: 'PM Kisan Samman Nidhi',
+      icon: '🌾',
+      ministry: 'Ministry of Agriculture & Farmers Welfare',
+      benefit: '₹6,000/year in 3 instalments of ₹2,000 each via DBT',
+      website: 'https://pmkisan.gov.in',
+      helpline: '155261',
+      steps: [
+        { title: 'Visit pmkisan.gov.in', desc: 'Go to Farmer Corner → "New Farmer Registration". Have Aadhaar & bank details ready.' },
+        { title: 'Fill registration form', desc: 'Enter: Aadhaar number, bank account number, IFSC code, land details (Khasra/Khatoni).' },
+        { title: 'OTP verification', desc: 'Enter OTP sent to Aadhaar-linked mobile number to verify identity.' },
+        { title: 'Patwari/Lekhpal verification', desc: 'Local revenue officer visits and verifies land records. Takes 2–4 weeks.' },
+        { title: 'State government approval', desc: 'State validates data. You receive SMS confirmation once approved.' },
+        { title: 'Receive instalments', desc: '₹2,000 credited to your bank account every 4 months automatically.' }
+      ],
+      docs: ['Aadhaar Card', 'Land Records (Khatoni/Khasra)', 'Bank Passbook (Aadhaar-linked)', 'Mobile Number']
+    },
+    'pmay': {
+      name: 'Pradhan Mantri Awas Yojana (Urban)',
+      icon: '🏠',
+      ministry: 'Ministry of Housing and Urban Affairs',
+      benefit: 'Credit subsidy up to ₹2.67 lakh on home loans',
+      website: 'https://pmaymis.gov.in',
+      helpline: '1800-11-6163',
+      steps: [
+        { title: 'Check eligibility', desc: 'Visit pmaymis.gov.in → Search Beneficiary. Must not own pucca house. Income limit: ₹18L (MIG-II).' },
+        { title: 'Select scheme component', desc: 'Choose: CLSS (for home loan subsidy), BLC (self-construction), AHP (affordable housing project).' },
+        { title: 'Apply online or at bank/CSC', desc: 'Online: pmaymis.gov.in → New Application. OR visit your bank branch / Common Service Centre.' },
+        { title: 'Submit documents', desc: 'Upload/submit: Aadhaar, income proof, address proof, property documents, and affidavit.' },
+        { title: 'ULB verification', desc: 'Urban Local Body officer inspects site and verifies application. Takes 30–60 days.' },
+        { title: 'Subsidy credited to loan', desc: 'Approved subsidy amount (up to ₹2.67L) is credited to your home loan account directly.' }
+      ],
+      docs: ['Aadhaar Card', 'Income Certificate / Salary Slips', 'Address Proof', 'Bank Account Details', 'Property Documents', 'Affidavit of no pucca house']
+    },
+    'national scholarship': {
+      name: 'National Scholarship Portal (NSP)',
+      icon: '🎓',
+      ministry: 'Ministry of Electronics & IT / Various Ministries',
+      benefit: 'Financial aid ₹1,000–₹20,000+ per year for SC/ST/OBC/Minority students',
+      website: 'https://scholarships.gov.in',
+      helpline: '0120-6619540',
+      steps: [
+        { title: 'Register on scholarships.gov.in', desc: 'Click "New Registration" → enter mobile number (Aadhaar-linked) → verify OTP → fill basic details.' },
+        { title: 'Select your scholarship', desc: 'Browse schemes by ministry, category (SC/ST/OBC/Minority), and course level. Pick the right one.' },
+        { title: 'Fill application form', desc: 'Enter academic details, personal info, bank account (Aadhaar-linked IFSC & account number).' },
+        { title: 'Upload documents', desc: 'Upload: Aadhaar, income certificate, marksheet, enrollment/bonafide cert, caste certificate.' },
+        { title: 'Submit to institution', desc: 'Click Submit → your institution\'s nodal officer gets notification to verify online.' },
+        { title: 'Institution verification', desc: 'Principal / nodal officer logs in to NSP and digitally verifies your application.' },
+        { title: 'DBT disbursement', desc: 'Approved amount is directly credited to your Aadhaar-linked bank account via DBT.' }
+      ],
+      docs: ['Aadhaar Card', 'Bank Account (Aadhaar-linked)', 'Enrollment Certificate', 'Income Certificate', 'Previous Year Marksheet', 'Caste Certificate (if applicable)']
+    },
+    'mudra': {
+      name: 'PM MUDRA Yojana',
+      icon: '💰',
+      ministry: 'Ministry of Finance / MUDRA',
+      benefit: 'Collateral-free business loans: Shishu ≤₹50K | Kishore ₹50K–5L | Tarun ₹5L–10L',
+      website: 'https://www.mudra.org.in',
+      helpline: '1800-180-1111',
+      steps: [
+        { title: 'Decide loan category', desc: 'Shishu (up to ₹50,000) → new small business. Kishore (₹50K–5L) → growing business. Tarun (₹5L–10L) → established business.' },
+        { title: 'Prepare business plan', desc: 'Write a simple 1–2 page business plan: what you will do, expected income, how you will repay.' },
+        { title: 'Visit bank / NBFC / MFI', desc: 'Go to any scheduled bank, NBFC, or MFI (like Grameen Bank). Ask for MUDRA loan application form.' },
+        { title: 'Submit application & documents', desc: 'Fill form and attach: Aadhaar, PAN, business address proof, bank statements (6 months), photos.' },
+        { title: 'Bank evaluation', desc: 'Bank checks business viability and repayment capacity. Shishu loans: often approved in 7–10 days.' },
+        { title: 'Loan disbursement + Mudra Card', desc: 'Amount credited to business account. Mudra Debit Card issued for working capital withdrawals.' }
+      ],
+      docs: ['Aadhaar Card', 'PAN Card', 'Business Plan / Project Report', 'Address Proof (business & personal)', 'Bank Statements (6 months)', 'Passport Photo']
+    },
+    'ujjwala': {
+      name: 'Pradhan Mantri Ujjwala Yojana 2.0',
+      icon: '⛽',
+      ministry: 'Ministry of Petroleum and Natural Gas',
+      benefit: 'Free LPG connection + regulator + hose + first refill at zero cost',
+      website: 'https://pmuy.gov.in',
+      helpline: '1906',
+      steps: [
+        { title: 'Visit nearest LPG distributor', desc: 'Go to nearest Indane / HP Gas / Bharat Gas distributor outlet. Ask for Ujjwala 2.0 form.' },
+        { title: 'Fill KYC form', desc: 'Fill the connection form with: name, address, Aadhaar number, bank account details.' },
+        { title: 'Submit documents', desc: 'Submit: Aadhaar card, address proof, BPL card or self-declaration, bank passbook.' },
+        { title: 'Eligibility verification', desc: 'Distributor checks SECC database / BPL list. Migrant workers can self-declare address.' },
+        { title: 'Connection delivery at home', desc: 'Free LPG cylinder, pressure regulator, rubber hose, and first refill delivered to your house.' }
+      ],
+      docs: ['Aadhaar Card', 'Bank Account Details', 'BPL Card or Self Declaration', 'Address Proof']
+    },
+    'fasal bima': {
+      name: 'PM Fasal Bima Yojana (PMFBY)',
+      icon: '🌱',
+      ministry: 'Ministry of Agriculture & Farmers Welfare',
+      benefit: 'Crop loss compensation — only 2% premium for Kharif, 1.5% for Rabi',
+      website: 'https://pmfby.gov.in',
+      helpline: '1800-180-1551',
+      steps: [
+        { title: 'Apply before cut-off date', desc: 'Register at your bank / CSC / crop insurance company before seasonal deadline. Kharif: July 31 | Rabi: December 31.' },
+        { title: 'Pay minimal premium', desc: 'Pay: 2% of sum insured for Kharif crops, 1.5% for Rabi crops, 5% for horticulture. Government pays remaining.' },
+        { title: 'Report crop loss within 72 hours', desc: 'If crop fails: report via PMFBY app, phone helpline 1800-180-1551, or directly at bank/insurance company.' },
+        { title: 'Government crop survey', desc: 'State conducts Crop Cutting Experiments (CCE) to assess yield loss across your area.' },
+        { title: 'Claim settlement', desc: 'Verified claims settled within 2 months. Amount credited directly to Aadhaar-linked bank account.' }
+      ],
+      docs: ['Land Records (7/12 or Khatoni)', 'Aadhaar Card', 'Bank Account Details', 'Sowing Certificate from village authority']
+    },
+    'skill india': {
+      name: 'Skill India – PMKVY 4.0',
+      icon: '🛠️',
+      ministry: 'Ministry of Skill Development & Entrepreneurship',
+      benefit: 'Free training + NSQF certification + placement support + monetary reward',
+      website: 'https://pmkvyofficial.org',
+      helpline: '1800-123-9626',
+      steps: [
+        { title: 'Find a training centre', desc: 'Visit pmkvyofficial.org → Find Training Centre → enter your location → find nearest PMKVY centre.' },
+        { title: 'Choose your trade/sector', desc: 'Pick from 200+ trades: construction, electronics, healthcare, IT, hospitality, beauty & wellness, etc.' },
+        { title: 'Enrol with Aadhaar', desc: 'Visit centre with Aadhaar, educational certificate, and passport photo. Enrolment is free.' },
+        { title: 'Complete the training', desc: 'Attend 150–300 hours of classroom + practical training. Biometric attendance is mandatory.' },
+        { title: 'Sector Skill Council assessment', desc: 'Appear for SSC (Sector Skill Council) assessment exam conducted by independent assessors.' },
+        { title: 'Receive NSQF certificate', desc: 'Pass → get nationally recognised NSQF certificate. Get placement assistance and monetary incentive.' }
+      ],
+      docs: ['Aadhaar Card', 'Educational Certificate (highest)', 'Bank Account (for monetary reward)', 'Passport Size Photos']
+    }
+  };
+
+  // ── Match scheme key ─────────────────────────────────────────
+  function _matchSchemeKey(text) {
+    const t = text.toLowerCase();
+    if (t.includes('ayushman') || t.includes('pmjay') || t.includes('jan arogya')) return 'ayushman bharat';
+    if (t.includes('pm kisan') || t.includes('kisan samman') || t.includes('farmer') || t.includes('किसान')) return 'pm kisan';
+    if (t.includes('pmay') || t.includes('awas') || t.includes('housing') || t.includes('home loan')) return 'pmay';
+    if (t.includes('nsp') || t.includes('scholarship') || t.includes('national scholarship') || t.includes('उतर मैट्रिक')) return 'national scholarship';
+    if (t.includes('mudra') || t.includes('business loan') || t.includes('shishu') || t.includes('kishore') || t.includes('tarun')) return 'mudra';
+    if (t.includes('ujjwala') || t.includes('lpg') || t.includes('gas connection')) return 'ujjwala';
+    if (t.includes('fasal') || t.includes('pmfby') || t.includes('crop insurance') || t.includes('फसल बीमा')) return 'fasal bima';
+    if (t.includes('skill india') || t.includes('pmkvy') || t.includes('kaushal vikas')) return 'skill india';
+    return null;
+  }
+
+  // ── Render step navigator card ───────────────────────────────
+  function _renderStepCard(schemeKey, currentStep) {
+    const s = SCHEME_STEPS[schemeKey];
+    if (!s) return null;
+
+    const stepsHtml = s.steps.map((step, i) => {
+      const isDone = i < currentStep;
+      const isCurrent = i === currentStep;
+      const isLast = i === s.steps.length - 1;
+      const circleClass = isDone ? 'done' : isCurrent ? 'current' : '';
+      const doneTag = isDone ? '<span class="step-done-badge">✓ done</span>' : '';
+
+      return `
+    <div class="step-track-item">
+      <div class="step-line-col">
+        <div class="step-circle ${circleClass}">${isDone ? '✓' : i + 1}</div>
+        ${!isLast ? '<div class="step-vline"></div>' : ''}
+      </div>
+      <div class="step-content-col">
+        <div class="step-title-row">${step.title}${doneTag}</div>
+        ${isCurrent || isDone ? `<div class="step-desc-row">${step.desc}</div>` : ''}
+      </div>
+    </div>`;
+    }).join('');
+
+    const docsHtml = s.docs.map(d => `<span class="doc-chip">✓ ${d}</span>`).join('');
+
+    const isComplete = currentStep >= s.steps.length;
+    const btnNext = !isComplete
+      ? `<button class="snav-btn" onclick="stepForward('${schemeKey}')">Next Step →</button>`
+      : `<button class="snav-btn" style="background:var(--green)">✅ All steps done!</button>`;
+    const btnBack = currentStep > 0
+      ? `<button class="snav-btn secondary" onclick="stepBack('${schemeKey}')">← Back</button>`
+      : '';
+    const btnWebsite = `<a href="${s.website}" target="_blank" style="text-decoration:none"><button class="snav-btn secondary">🌐 Official Site</button></a>`;
+
+    return `
+  <div class="step-nav-card">
+    <div class="step-nav-header">
+      <span class="step-nav-icon">${s.icon}</span>
+      <div>
+        <div class="step-nav-title">${s.name}</div>
+        <div class="step-nav-ministry">${s.ministry} · Helpline: ${s.helpline}</div>
+      </div>
+    </div>
+    <div class="step-nav-benefit">${s.benefit}</div>
+    <div class="steps-track">${stepsHtml}</div>
+    <div class="step-nav-docs">
+      <div class="step-nav-docs-title">📄 Required Documents</div>
+      <div class="docs-chips">${docsHtml}</div>
+    </div>
+    <div class="step-nav-btns">
+      ${btnBack}
+      ${btnNext}
+      ${btnWebsite}
+    </div>
+  </div>`;
+  }
+
+  // ── Ask for steps ────────────────────────────────────────────
+  function askSteps(schemeName) {
+    _hideWelcome();
+    const key = _matchSchemeKey(schemeName);
+    if (key && SCHEME_STEPS[key]) {
+      currentStepState[key] = 0;
+      _addUserMsg(`Show me how to apply for ${schemeName}`);
+      _addStepCard(key);
+      _saveToHistory(`Show me how to apply for ${schemeName}`, `[Step Navigator: ${schemeName}]`, pCurId);
+      const chips = [`What documents do I need?`, `Helpline for ${SCHEME_STEPS[key].name.split(' ')[0]}?`, `Am I eligible?`];
+      _addChips(chips);
+    } else {
+      pageAsk(`Give me step-by-step instructions to apply for ${schemeName}`);
+    }
+  }
+
+  function stepForward(key) {
+    if (!currentStepState[key]) currentStepState[key] = 0;
+    const total = SCHEME_STEPS[key]?.steps.length || 0;
+    if (currentStepState[key] < total) currentStepState[key]++;
+    _refreshStepCard(key);
+  }
+
+  function stepBack(key) {
+    if (currentStepState[key] > 0) currentStepState[key]--;
+    _refreshStepCard(key);
+  }
+
+  function _addStepCard(key) {
+    const area = document.getElementById('pageMessages');
+    const row = document.createElement('div');
+    row.className = 'message-row';
+    row.id = `stepcard-${key}`;
+    const html = _renderStepCard(key, currentStepState[key] || 0);
+    row.innerHTML = `<div class="msg-avatar bot-av">🤖</div><div class="msg-content">${html}</div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function _refreshStepCard(key) {
+    const row = document.getElementById(`stepcard-${key}`);
+    if (!row) { _addStepCard(key); return; }
+    const html = _renderStepCard(key, currentStepState[key] || 0);
+    row.innerHTML = `<div class="msg-avatar bot-av">🤖</div><div class="msg-content">${html}</div>`;
+    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ── Message rendering ────────────────────────────────────────
+  function _addBotMsg(text) {
+    _hideWelcome();
+    const area = document.getElementById('pageMessages');
+    const row = document.createElement('div');
+    row.className = 'message-row';
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `
+    <div class="msg-avatar bot-av">🤖</div>
+    <div class="msg-content">
+      <div class="msg-bubble bot-bubble">${_md(text)}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function _addUserMsg(text) {
+    _hideWelcome();
+    const area = document.getElementById('pageMessages');
+    const row = document.createElement('div');
+    row.className = 'message-row user-row';
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    row.innerHTML = `
+    <div class="msg-avatar user-av">👤</div>
+    <div class="msg-content">
+      <div class="msg-bubble user-bubble">${_esc(text)}</div>
+      <div class="msg-time" style="text-align:right">${now}</div>
+    </div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function _addTyping() {
+    const area = document.getElementById('pageMessages');
+    const row = document.createElement('div');
+    row.className = 'typing-row'; row.id = 'typingRow';
+    row.innerHTML = `<div class="msg-avatar bot-av" style="font-size:18px">🤖</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+  function _removeTyping() { document.getElementById('typingRow')?.remove(); }
+
+  function _addChips(chips) {
+    const area = document.getElementById('pageMessages');
+    document.getElementById('chips-row')?.remove();
+    const row = document.createElement('div');
+    row.className = 'chips-row'; row.id = 'chips-row';
+    chips.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'page-chip'; btn.textContent = c;
+      btn.onclick = () => { row.remove(); pageAsk(c); };
+      row.appendChild(btn);
+    });
+    area.appendChild(row);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function _hideWelcome() {
+    document.getElementById('welcomeScreen')?.remove();
+    pHasMessages = true;
+  }
+
+  function _md(t) {
+    return t
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^### (.+)$/gm, '<strong>$1</strong>')
+      .replace(/^## (.+)$/gm, '<strong>$1</strong>')
+      .replace(/\n• /g, '<br>• ')
+      .replace(/\n(\d+)\. /g, '<br>$1. ')
+      .replace(/\n/g, '<br>');
+  }
+  function _esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+  // ── Send message → Groq via /api/chat ───────────────────────
+  async function pageSend() {
+    const ta = document.getElementById('pageInput');
+    const text = ta.value.trim();
+    if (!text) return;
+
+    ta.value = '';
+    ta.style.height = 'auto';
+    document.getElementById('pageSendBtn').disabled = true;
+    document.getElementById('chips-row')?.remove();
+
+    _addUserMsg(text);
+
+    // Auto-detect language
+    const detected = _detectLang(text);
+    const effLang = detected !== 'en' ? detected : pageLang;
+    if (detected !== 'en') { pageLang = detected; _syncLangPills(detected); }
+
+    // Check if user is asking for steps
+    const schemeKey = _matchSchemeKey(text);
+    const isAskingSteps = /how (do i |to |can i )?(apply|register|get|use|access|claim)/i.test(text)
+      || /steps|procedure|process|guide|explain how/i.test(text)
+      || /விண்ணப்பிக்க|कैसे आवेदन|दरखास्त|దరఖాస్తు/i.test(text);
+
+    if (schemeKey && isAskingSteps && SCHEME_STEPS[schemeKey]) {
+      currentStepState[schemeKey] = 0;
+      setTimeout(() => {
+        _addStepCard(schemeKey);
+        _addChips(['What documents needed?', `Helpline number?`, 'Am I eligible?']);
+      }, 300);
+      _saveToHistory(text, `[Step Navigator opened for ${SCHEME_STEPS[schemeKey].name}]`, pCurId);
+      document.getElementById('pageSendBtn').disabled = false;
+      return;
+    }
+
+    _addTyping();
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, lang: effLang, session_key: pSessionKey })
+      });
+      const data = await res.json();
+      _removeTyping();
+
+      pSessionKey = data.session_key || pSessionKey;
+      if (data.lang && data.lang !== pageLang) { pageLang = data.lang; _syncLangPills(data.lang); }
+
+      _addBotMsg(data.reply || 'Sorry, I could not process that. Please try again.');
+      _saveToHistory(text, data.reply, pCurId);
+
+      // Context chips after response
+      const chips = _chips(text);
+      if (chips.length) _addChips(chips);
+
+    } catch (e) {
+      _removeTyping();
+      _addBotMsg('⚠️ Network error. Please check your connection and try again.');
+    }
+
+    document.getElementById('pageSendBtn').disabled = false;
+  }
+
+  function pageAsk(text) {
+    document.getElementById('pageInput').value = text;
+    pageSend();
+  }
+
+  function handlePageKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); pageSend(); }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  // ── Contextual chips ─────────────────────────────────────────
+  function _chips(text) {
+    const l = text.toLowerCase();
+    if (l.includes('ayushman') || l.includes('health')) return ['Show steps to apply →', 'Documents for Ayushman?', 'Helpline 14555'];
+    if (l.includes('pm kisan') || l.includes('farmer') || l.includes('किसान')) return ['Show steps to apply →', 'PM Kisan documents', 'PMFBY crop insurance'];
+    if (l.includes('pmay') || l.includes('house') || l.includes('housing')) return ['Show steps to apply →', 'PMAY Rural scheme?', 'Documents for PMAY?'];
+    if (l.includes('scholar') || l.includes('nsp') || l.includes('student')) return ['Show steps to apply →', 'SC/ST eligibility?', 'AICTE Pragati scholarship'];
+    if (l.includes('mudra') || l.includes('loan') || l.includes('business')) return ['Show steps to apply →', 'MUDRA Shishu vs Kishore?', 'Stand Up India scheme'];
+    if (l.includes('ujjwala') || l.includes('lpg')) return ['Show steps to apply →', 'Who is eligible?', 'Helpline 1906'];
+    if (l.includes('eligible') || l.includes('तकुती') || l.includes('தகுதி')) return ['Ayushman Bharat eligibility', 'PM Kisan eligibility', 'Scholarship eligibility'];
+    return ['How to apply for Ayushman Bharat?', 'PM Kisan registration steps', 'PMAY housing subsidy'];
+  }
+
+  // ── Language ─────────────────────────────────────────────────
+  function pageSLang(lang) {
+    pageLang = lang;
+    _syncLangPills(lang);
+    const hints = {
+      en: 'Ask about any government scheme — eligibility, documents, how to apply...',
+      ta: 'அரசாங்க திட்டங்களைப் பற்றி கேளுங்கள்...',
+      hi: 'सरकारी योजनाओं के बारे में पूछें...',
+      te: 'ప్రభుత్వ పథకాల గురించి అడగండి...'
+    };
+    document.getElementById('pageInput').placeholder = hints[lang] || hints.en;
+    document.cookie = `lang=${lang};path=/;max-age=86400`;
+  }
+
+  function _syncLangPills(lang) {
+    document.querySelectorAll('.lang-pill').forEach(btn => {
+      const t = btn.textContent.trim();
+      const active = (lang === 'en' && t === 'EN') || (lang === 'hi' && t.includes('ह')) ||
+        (lang === 'ta' && t.includes('த')) || (lang === 'te' && t.includes('త'));
+      btn.classList.toggle('active', active);
+    });
+  }
+
+  function _detectLang(text) {
+    let ta = 0, hi = 0, te = 0;
+    const total = Math.max(text.length, 1);
+    for (const c of text) {
+      const p = c.charCodeAt(0);
+      if (p >= 0x0B80 && p <= 0x0BFF) ta++;
+      else if (p >= 0x0900 && p <= 0x097F) hi++;
+      else if (p >= 0x0C00 && p <= 0x0C7F) te++;
+    }
+    if (ta / total > 0.1) return 'ta';
+    if (hi / total > 0.1) return 'hi';
+    if (te / total > 0.1) return 'te';
+    return 'en';
+  }
+
+  // ── History (localStorage) ───────────────────────────────────
+  function _loadHistoryFromStorage() {
+    try {
+      const saved = localStorage.getItem('sc_chat_history');
+      if (saved) pHistories = JSON.parse(saved);
+      pCurId = Date.now().toString();
+      pHistories[pCurId] = { title: 'New Conversation', messages: [], ts: Date.now() };
+    } catch (e) { pHistories = {}; pCurId = Date.now().toString(); }
+  }
+
+  function _saveToStorage() {
+    try { localStorage.setItem('sc_chat_history', JSON.stringify(pHistories)); } catch (e) { }
+  }
+
+  function _saveToHistory(userText, botText, convId) {
+    if (!convId || !pHistories[convId]) return;
+    const conv = pHistories[convId];
+    if (conv.messages.length === 0) {
+      conv.title = userText.substring(0, 38) + (userText.length > 38 ? '…' : '');
+      _renderHistory();
+    }
+    conv.messages.push({ role: 'user', content: userText, time: Date.now() });
+    conv.messages.push({ role: 'bot', content: botText, time: Date.now() });
+    _saveToStorage();
+  }
+
+  function _renderHistory() {
+    const el = document.getElementById('historyItems');
+    if (!el) return;
+    const convs = Object.entries(pHistories).sort((a, b) => b[1].ts - a[1].ts).slice(0, 20);
+    el.innerHTML = convs.map(([id, conv]) => `
+    <div class="history-item ${id === pCurId ? 'active' : ''}" onclick="loadConversation('${id}')">
+      <span>💬</span>
+      <span class="history-item-text">${_esc(conv.title || 'Conversation')}</span>
+      <button class="history-del-btn" onclick="event.stopPropagation();deleteConv('${id}')">✕</button>
+    </div>`).join('');
+  }
+
+  function loadConversation(id) {
+    if (id === pCurId) return;
+    pCurId = id; pSessionKey = null;
+    document.getElementById('pageMessages').innerHTML = '';
+    pHasMessages = false;
+    const conv = pHistories[id];
+    if (!conv) return;
+    (conv.messages || []).forEach(m => {
+      if (m.role === 'user') _addUserMsg(m.content);
+      else _addBotMsg(m.content);
+    });
+    _renderHistory();
+  }
+
+  function startNewChat() {
+    pCurId = Date.now().toString();
+    pSessionKey = null;
+    pHistories[pCurId] = { title: 'New Conversation', messages: [], ts: Date.now() };
+    document.getElementById('pageMessages').innerHTML = '';
+    const ws = document.createElement('div');
+    ws.id = 'welcomeScreen'; ws.className = 'chat-welcome';
+    ws.innerHTML = `
+    <div class="welcome-icon">🤖</div>
+    <h2>SchemeConnect AI</h2>
+    <p>Ask me anything about government schemes in any language</p>`;
+    document.getElementById('pageMessages').appendChild(ws);
+    pHasMessages = false;
+    _renderHistory(); _saveToStorage();
+  }
+
+  function deleteConv(id) {
+    delete pHistories[id]; _saveToStorage();
+    if (id === pCurId) startNewChat(); else _renderHistory();
+  }
+
+  // ── Voice input ───────────────────────────────────────────────
+  function pageToggleVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = document.getElementById('pageVoiceBtn');
+    const bar = document.getElementById('voiceStatusBar');
+    const stx = document.getElementById('voiceStatusText');
+    if (!SR) { _addBotMsg('⚠️ Voice input requires Chrome or Edge browser.'); return; }
+    if (pListening) { cancelVoice(); return; }
+    pRec = new SR();
+    pRec.continuous = false; pRec.interimResults = true; pRec.maxAlternatives = 1;
+    pRec.lang = { en: 'en-IN', ta: 'ta-IN', hi: 'hi-IN', te: 'te-IN' }[pageLang] || 'en-IN';
+    pRec.onstart = () => {
+      pListening = true; btn.classList.add('recording'); btn.textContent = '🔴';
+      bar.classList.add('show'); stx.textContent = '🎙️ Listening… speak now';
+    };
+    pRec.onresult = e => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) pVoiceTranscript = e.results[i][0].transcript;
+        else interim = e.results[i][0].transcript;
+      }
+      const inp = document.getElementById('pageInput');
+      inp.value = pVoiceTranscript || interim;
+      stx.textContent = `🎙️ Heard: "${inp.value}" — press Send`;
+      btn.classList.remove('recording'); btn.classList.add('confirming'); btn.textContent = '✅';
+    };
+    pRec.onend = () => {
+      pListening = false; bar.classList.remove('show');
+      if (pVoiceTranscript) {
+        const det = _detectLang(pVoiceTranscript);
+        if (det !== 'en') { pageLang = det; _syncLangPills(det); }
+        document.getElementById('pageInput').value = pVoiceTranscript;
+        document.getElementById('pageInput').focus();
+        bar.classList.add('show');
+        setTimeout(() => bar.classList.remove('show'), 3500);
+      }
+      btn.classList.remove('recording', 'confirming'); btn.textContent = '🎙️'; pVoiceTranscript = '';
+    };
+    pRec.onerror = err => {
+      pListening = false; btn.classList.remove('recording', 'confirming');
+      btn.textContent = '🎙️'; bar.classList.remove('show');
+      if (err.error !== 'aborted') _addBotMsg(`⚠️ Voice error: ${err.error}`);
+    };
+    pRec.start();
+  }
+
+  function cancelVoice() {
+    pRec?.stop(); pListening = false; pVoiceTranscript = '';
+    const btn = document.getElementById('pageVoiceBtn');
+    btn.classList.remove('recording', 'confirming'); btn.textContent = '🎙️';
+    document.getElementById('voiceStatusBar').classList.remove('show');
+    document.getElementById('pageInput').value = '';
+  }
+
+  function toggleSidebar() {
+    document.getElementById('chatSidebar').classList.toggle('mob-open');
+  }
+
+  // ── Init ─────────────────────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    _syncLangPills(pageLang);
+    _loadHistoryFromStorage();
+    _renderHistory();
+
+    // Check Groq status
+    fetch('/api/groq-status')
+      .then(r => r.json())
+      .then(d => {
+        const badge = document.getElementById('modelBadge');
+        if (d.groq_configured) {
+          badge.textContent = `🟢 Groq · ${d.model}`;
+          badge.style.background = '#e8f5e9';
+          badge.style.color = '#1b5e20';
+        } else {
+          badge.textContent = '🟡 Local NLP';
+          badge.style.background = '#fff8e1';
+          badge.style.color = '#e65100';
+        }
+      })
+      .catch(() => { });
+  });
+</script>
+{% endblock %}

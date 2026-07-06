@@ -1,0 +1,322 @@
+{# templates/base.html #}
+<!DOCTYPE html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>{% block title %}SchemeConnect{% endblock %} — AI Government Scheme Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{# ── HEADER / NAV (redesigned: logo left, gov text below, lang in header) ─ #}
+<header class="site-header">
+  <div class="header-inner">
+
+    {# LEFT: Logo + Gov text stacked #}
+    <a href="{{ url_for('main.index') }}" class="logo" style="flex-shrink:0;">
+      <div class="logo-mark">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="16" r="14" stroke="#ffd166" stroke-width="2"/>
+          <path d="M16 7v5M16 20v5M7 16h5M20 16h5" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="4" fill="#ffd166"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-name" data-i18n="app_name">SchemeConnect</span>
+        <span class="logo-gov">
+          🇮🇳 <span data-i18n="topbar_title">Government of India | Official Scheme Portal</span>
+        </span>
+      </div>
+    </a>
+
+    {# CENTER: Main nav #}
+    <nav class="main-nav">
+      <div class="nav-item">
+        <button class="nav-trigger {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+                onclick="location.href='{{ url_for('main.dashboard') }}'">
+          <span class="nav-icon">🏠</span>
+          <span data-i18n="nav_dashboard">Dashboard</span>
+        </button>
+      </div>
+
+      <div class="nav-item has-dropdown">
+        <button class="nav-trigger {% if 'scheme' in (request.endpoint or '') or 'category' in (request.endpoint or '') %}active{% endif %}">
+          <span class="nav-icon">📋</span>
+          <span data-i18n="nav_schemes">All Schemes</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="nav-dropdown">
+          <a href="{{ url_for('schemes_bp.all_schemes') }}">
+            📋 <span data-i18n="nav_all_schemes_link">All Schemes</span>
+          </a>
+          <a href="{{ url_for('schemes_bp.category_page', category='health') }}">
+            🏥 <span data-i18n="cat_health">Health</span>
+          </a>
+          <a href="{{ url_for('schemes_bp.category_page', category='housing') }}">
+            🏠 <span data-i18n="cat_housing">Housing</span>
+          </a>
+          <a href="{{ url_for('schemes_bp.category_page', category='agriculture') }}">
+            🌾 <span data-i18n="cat_agriculture">Agriculture</span>
+          </a>
+          <a href="{{ url_for('schemes_bp.category_page', category='finance') }}">
+            💰 <span data-i18n="cat_finance">Finance</span>
+          </a>
+          <a href="{{ url_for('schemes_bp.category_page', category='social') }}">
+            🤝 <span data-i18n="cat_social">Social Welfare</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-item has-dropdown">
+        <button class="nav-trigger {% if request.endpoint == 'main.students' %}active{% endif %}">
+          <span class="nav-icon">🎓</span>
+          <span data-i18n="nav_students">Students</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="nav-dropdown">
+          <a href="{{ url_for('main.students') }}" data-i18n="nav_all_scholarships">All Scholarships</a>
+          <a href="{{ url_for('main.students', type='central') }}">
+            🏛️ <span data-i18n="central_govt">Central Schemes</span>
+          </a>
+          <a href="{{ url_for('main.students', type='merit') }}">
+            🏆 <span data-i18n="merit_based">Merit-Based</span>
+          </a>
+          <a href="{{ url_for('main.students', type='minority') }}">
+            🤝 <span data-i18n="sc_st_obc">SC/ST/OBC</span>
+          </a>
+          <div class="dropdown-divider"></div>
+          <a href="https://scholarships.gov.in" target="_blank">🌐 NSP Portal</a>
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <a href="{{ url_for('main.chatbot_page') }}"
+           class="nav-trigger nav-ai-btn {% if request.endpoint == 'main.chatbot_page' %}ai-active{% endif %}">
+          <span class="nav-icon">🤖</span>
+          <span data-i18n="nav_ai_chat">AI Chat</span>
+        </a>
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <div class="nav-item has-dropdown">
+        <button class="nav-trigger">
+          <span class="nav-icon">
+            {% if current_user._doc.get('avatar') %}
+            <img src="{{ current_user._doc.get('avatar') }}" width="22" height="22" style="border-radius:50%;" alt="">
+            {% else %}
+            👤
+            {% endif %}
+          </span>
+          <span>{{ current_user.name.split()[0] }}</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="nav-dropdown">
+          <a href="{{ url_for('main.profile') }}" data-i18n="nav_my_profile">My Profile</a>
+          <a href="{{ url_for('main.saved') }}" data-i18n="nav_saved">Saved Schemes</a>
+          <a href="{{ url_for('main.applications_view') }}" data-i18n="nav_applications">My Applications</a>
+          <div class="dropdown-divider"></div>
+          <a href="{{ url_for('auth.logout') }}" data-i18n="nav_logout">Logout</a>
+        </div>
+      </div>
+      {% else %}
+      <div class="nav-item">
+        <a href="{{ url_for('auth.login') }}" class="nav-trigger btn-outline-nav" data-i18n="nav_login">Login</a>
+      </div>
+      <div class="nav-item">
+        <a href="{{ url_for('auth.register') }}" class="nav-trigger btn-solid-nav" data-i18n="nav_register">Register</a>
+      </div>
+      {% endif %}
+    </nav>
+
+    {# RIGHT: Language dropdown in header #}
+    <div class="lang-dropdown-wrap header-lang" id="langDropdownWrap">
+      <button class="lang-dropdown-btn" id="langDropdownBtn" onclick="toggleLangMenu()" aria-haspopup="true" aria-expanded="false">
+        <span class="lang-globe">🌐</span>
+        <span id="langCurrentLabel">Language</span>
+        <span class="lang-caret">▾</span>
+      </button>
+      <div class="lang-dropdown-menu" id="langDropdownMenu" role="menu">
+        <button class="lang-option" role="menuitem" onclick="switchLang('en')" data-lang="en">
+          <span class="lang-flag">🇬🇧</span> English
+          <span class="lang-check" id="check-en">✓</span>
+        </button>
+        <button class="lang-option" role="menuitem" onclick="switchLang('hi')" data-lang="hi">
+          <span class="lang-flag">🇮🇳</span> हिंदी
+          <span class="lang-check" id="check-hi">✓</span>
+        </button>
+        <button class="lang-option" role="menuitem" onclick="switchLang('ta')" data-lang="ta">
+          <span class="lang-flag">🇮🇳</span> தமிழ்
+          <span class="lang-check" id="check-ta">✓</span>
+        </button>
+        <button class="lang-option" role="menuitem" onclick="switchLang('te')" data-lang="te">
+          <span class="lang-flag">🇮🇳</span> తెలుగు
+          <span class="lang-check" id="check-te">✓</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+{# ── FLASH MESSAGES ──────────────────────────────────────── #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container">
+    {% for cat, msg in messages %}
+    <div class="flash flash-{{ cat }}">
+      <span>{{ msg }}</span>
+      <button onclick="this.parentElement.remove()" class="flash-close">✕</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{# ── PAGE CONTENT ────────────────────────────────────────── #}
+<main class="page-main">
+  {% block content %}{% endblock %}
+</main>
+
+{# ── FOOTER ──────────────────────────────────────────────── #}
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <strong data-i18n="app_name">SchemeConnect</strong>
+      <p data-i18n="footer_desc">AI-powered portal to discover and apply for government schemes</p>
+    </div>
+    <div class="footer-links">
+      <h5 data-i18n="quick_links">Quick Links</h5>
+      <a href="https://india.gov.in" target="_blank">India.gov.in</a>
+      <a href="https://myscheme.gov.in" target="_blank">MyScheme Portal</a>
+      <a href="https://scholarships.gov.in" target="_blank">NSP Scholarships</a>
+      <a href="https://pmjay.gov.in" target="_blank">Ayushman Bharat</a>
+    </div>
+    <div class="footer-links">
+      <h5 data-i18n="helplines_footer">Helplines</h5>
+      <p>PM-JAY: <strong>14555</strong></p>
+      <p>PM Kisan: <strong>155261</strong></p>
+      <p>PMAY: <strong>1800-11-6163</strong></p>
+      <p>MyGov: <strong>1800-180-1551</strong></p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© {{ current_year }} <span data-i18n="app_name">SchemeConnect</span> |
+       <span data-i18n="footer_info">For informational purposes only | Official info at india.gov.in</span></p>
+  </div>
+</footer>
+
+{# ── CHATBOT FAB + PANEL (widget, all pages) ──────────────── #}
+{% if current_user.is_authenticated %}
+<button class="chat-fab" id="chatFab" onclick="toggleChatbot()" title="AI Scheme Assistant">
+  <span id="chatFabIcon">💬</span>
+</button>
+
+<div class="chatbot-panel" id="chatbotPanel">
+  <div class="chat-header">
+    <div class="chat-avatar">🤖</div>
+    <div class="chat-meta">
+      <strong>SchemeConnect AI</strong>
+      <small id="chatStatus" data-i18n="chat_online">Online · Multilingual</small>
+    </div>
+    <select class="chat-lang-sel" id="chatLangSel" onchange="setChatLang(this.value)">
+      <option value="en">EN</option>
+      <option value="ta">தமிழ்</option>
+      <option value="hi">हिंदी</option>
+      <option value="te">తెలుగు</option>
+    </select>
+    <a href="{{ url_for('main.chatbot_page') }}" class="chat-expand-btn" title="Open full chatbot">⛶</a>
+    <button class="chat-close-btn" onclick="toggleChatbot()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-row">
+    <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice Input">🎙️</button>
+    <input type="text" class="chat-input" id="chatInput"
+           data-i18n-ph="chat_placeholder"
+           placeholder="Ask about any scheme..."
+           onkeypress="if(event.key==='Enter') sendChatMessage()">
+    <button class="chat-send-btn" onclick="sendChatMessage()">➤</button>
+  </div>
+</div>
+{% endif %}
+
+{# ── BOTTOM SEARCH BAR ─────────────────────────────────── #}
+<div class="bottom-search-bar">
+  <span class="bs-icon">🔍</span>
+  <input type="text" id="bottomSearch" class="bs-input"
+         data-i18n-ph="search_bar_placeholder"
+         placeholder="Search schemes..."
+         oninput="liveSearchSuggestions(this.value)"
+         onkeypress="if(event.key==='Enter') doBottomSearch()">
+  <select class="bs-filter" id="bsCatFilter">
+    <option value="" data-i18n="cat_all">All Categories</option>
+    <option value="health"      data-i18n="cat_health">Health</option>
+    <option value="housing"     data-i18n="cat_housing">Housing</option>
+    <option value="education"   data-i18n="cat_education">Education</option>
+    <option value="finance"     data-i18n="cat_finance">Finance</option>
+    <option value="agriculture" data-i18n="cat_agriculture">Agriculture</option>
+    <option value="social"      data-i18n="cat_social">Social Welfare</option>
+  </select>
+  <button class="bs-btn" onclick="doBottomSearch()" data-i18n="nav_search">Search</button>
+  <div class="bs-suggestions" id="bsSuggestions"></div>
+</div>
+
+{# ── JS ────────────────────────────────────────────────────── #}
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+<script src="{{ url_for('static', filename='js/search.js') }}"></script>
+
+<script>
+// ── Language Dropdown ─────────────────────────────────────
+const LANG_LABELS = { en:"English", hi:"हिंदी", ta:"தமிழ்", te:"తెలుగు" };
+
+function toggleLangMenu() {
+  const menu = document.getElementById('langDropdownMenu');
+  const btn  = document.getElementById('langDropdownBtn');
+  const open = menu.classList.toggle('open');
+  btn.setAttribute('aria-expanded', open);
+}
+
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('langDropdownWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('langDropdownMenu').classList.remove('open');
+    document.getElementById('langDropdownBtn').setAttribute('aria-expanded','false');
+  }
+});
+
+// Override switchLang to also update the dropdown label
+const _origSwitchLang = window.switchLang || function(){};
+window.switchLang = function(lang) {
+  const lbl = document.getElementById('langCurrentLabel');
+  if (lbl) lbl.textContent = LANG_LABELS[lang] || 'Language';
+  document.querySelectorAll('.lang-check').forEach(el => el.style.visibility='hidden');
+  const chk = document.getElementById('check-'+lang);
+  if (chk) chk.style.visibility='visible';
+  document.getElementById('langDropdownMenu').classList.remove('open');
+  document.getElementById('langDropdownBtn').setAttribute('aria-expanded','false');
+  if (typeof applyTranslations === 'function') applyTranslations(lang);
+  const sel = document.getElementById('chatLangSel');
+  if (sel) sel.value = lang;
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+  const lang = document.cookie.match(/lang=([a-z]{2})/)?.[1] || 'en';
+  const lbl = document.getElementById('langCurrentLabel');
+  if (lbl) lbl.textContent = LANG_LABELS[lang] || 'Language';
+  document.querySelectorAll('.lang-check').forEach(el => el.style.visibility='hidden');
+  const chk = document.getElementById('check-'+lang);
+  if (chk) chk.style.visibility='visible';
+  // Apply translations on load
+  if (typeof applyTranslations === 'function') applyTranslations(lang);
+});
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

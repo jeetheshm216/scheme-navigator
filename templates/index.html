@@ -1,0 +1,73 @@
+{# templates/index.html #}
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="landing-hero">
+  <div class="landing-content">
+    <div class="landing-badge">🤖 AI-Powered · Multilingual · Free</div>
+    <h1 data-i18n="landing_title">Find Government Schemes<br>Made For You</h1>
+    <p data-i18n="landing_desc">Our ML model analyses your profile and matches you with 500+ Central and State government schemes — instantly.</p>
+    <div class="landing-cta">
+      <a href="{{ url_for('auth.register') }}" class="btn-hero-primary" data-i18n="get_started">Get Started Free</a>
+      <a href="{{ url_for('schemes_bp.all_schemes') }}" class="btn-hero-secondary" data-i18n="browse_schemes">Browse All Schemes</a>
+    </div>
+    <div class="landing-stats">
+      <div class="lst-item"><span class="lst-num">500+</span><span class="lst-lbl">Schemes</span></div>
+      <div class="lst-item"><span class="lst-num">12</span><span class="lst-lbl">Categories</span></div>
+      <div class="lst-item"><span class="lst-num">4</span><span class="lst-lbl">Languages</span></div>
+      <div class="lst-item"><span class="lst-num">AI</span><span class="lst-lbl">ML Matching</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="container landing-features">
+  <h2 class="section-center-title" data-i18n="how_it_works">How It Works</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">👤</div>
+      <h3>Create Profile</h3>
+      <p>Enter your age, income, occupation, and other details securely.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>ML Analysis</h3>
+      <p>Our Random Forest model analyses your profile against 500+ schemes.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">✅</div>
+      <h3>Get Matched</h3>
+      <p>See schemes ranked by eligibility match score — personalised for you.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Apply with Guidance</h3>
+      <p>Step-by-step application guide with required documents for each scheme.</p>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <h2 class="section-center-title">Popular Schemes</h2>
+  <div class="scheme-grid">
+    {% set popular = [
+      ('ayushman-bharat-pmjay','Ayushman Bharat','health','₹5 lakh health coverage per family'),
+      ('pmay-urban','PM Awas Yojana','housing','Up to ₹2.67 lakh housing subsidy'),
+      ('national-scholarship-portal','NSP Scholarships','education','Scholarships for all students'),
+      ('pm-kisan-samman-nidhi','PM Kisan','agriculture','₹6,000/year for farmers'),
+      ('pm-mudra-yojana','PM MUDRA','finance','Up to ₹10L business loans'),
+      ('skill-india-pmkvy','Skill India','social','Free skill training & certification'),
+    ] %}
+    {% for slug, name, cat, benefit in popular %}
+    <div class="scheme-card cat-{{ cat }}">
+      <div class="card-stripe stripe-{{ cat }}"></div>
+      <div class="card-body">
+        <span class="cat-badge badge-{{ cat }}">{{ cat|upper }}</span>
+        <h3 class="card-title"><a href="{{ url_for('schemes_bp.scheme_detail', slug=slug) }}">{{ name }}</a></h3>
+        <p class="card-desc">{{ benefit }}</p>
+        <a href="{{ url_for('schemes_bp.scheme_detail', slug=slug) }}" class="btn-card-primary">View Details →</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

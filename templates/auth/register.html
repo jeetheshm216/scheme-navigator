@@ -1,0 +1,128 @@
+{# templates/auth/register.html #}
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-page-wrap {
+    min-height: calc(100vh - 130px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #f0f4ff 0%, #f8f9fc 60%, #fffbf0 100%);
+  }
+  .auth-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 40px 38px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 8px 32px rgba(10,36,99,.1);
+  }
+  .auth-brand { text-align: center; margin-bottom: 28px; }
+  .auth-brand-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin: 0 auto 14px;
+    box-shadow: 0 4px 16px rgba(10,36,99,.22);
+  }
+  .auth-brand h2 { font-size: 24px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+  .auth-brand p  { font-size: 14px; color: var(--muted); }
+
+  /* Google Button */
+  .btn-google-wrap { margin-bottom: 16px; }
+  .btn-google {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; border: 1.5px solid #dadce0; background: white; color: #3c4043;
+    font-size: 15px; font-weight: 600; padding: 13px 16px; border-radius: 10px;
+    cursor: pointer; transition: background .15s, box-shadow .15s; text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .btn-google:hover { background: #f8f9fc; box-shadow: 0 3px 10px rgba(0,0,0,.12); text-decoration: none; color: #3c4043; }
+  .btn-google svg { flex-shrink: 0; }
+  .google-info { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .google-setup-box { background: #fff8e1; border: 1.5px solid #ffe082; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .google-setup-box p { font-size: 13px; color: #795548; margin: 0 0 6px; }
+  .google-setup-box code { background: #f5f5f5; padding: 1px 5px; border-radius: 4px; font-size: 12px; color: #e65100; }
+  .google-setup-box a { font-size: 12px; font-weight: 700; color: var(--navy); }
+  .redirect-url { background: #f1f3f4; border-radius: 5px; padding: 4px 8px; font-family: monospace; font-size: 10px; word-break: break-all; display: block; margin-top: 4px; color: #444; }
+
+  .auth-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-divider span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  .auth-form .form-group { margin-bottom: 16px; }
+  .auth-form label { font-size: 13px; font-weight: 600; color: var(--navy); display: block; margin-bottom: 6px; }
+  .auth-form input { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 11px 14px; font-size: 14px; outline: none; transition: border .15s, box-shadow .15s; }
+  .auth-form input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(10,36,99,.09); }
+  .btn-auth { width: 100%; background: linear-gradient(135deg, var(--navy), var(--navy-mid)); color: white; border: none; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity .15s, transform .1s; margin-bottom: 16px; }
+  .btn-auth:hover { opacity: .93; transform: translateY(-1px); }
+  .auth-footer { text-align: center; font-size: 13px; color: var(--muted); }
+  .auth-footer a { color: var(--navy); font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page-wrap">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-brand-icon">🏛️</div>
+      <h2>Create Account</h2>
+      <p data-i18n="register_sub">Join SchemeNavigator to find government schemes made for you</p>
+    </div>
+
+    {# Google Sign-In #}
+    {% if google_available %}
+    <div class="btn-google-wrap">
+      <a href="{{ url_for('auth.login_google') }}" class="btn-google" id="btn-google-signin">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span data-i18n="google_signin">Sign up with Google</span>
+      </a>
+    </div>
+    {% else %}
+    <div class="google-setup-box">
+      <p>🔐 <strong>Google Sign-In Setup Required</strong></p>
+      <p>To enable one-click sign-in with your Google account, add these to your <code>.env</code> file:</p>
+      <p><code>GOOGLE_CLIENT_ID=...</code><br><code>GOOGLE_CLIENT_SECRET=...</code></p>
+      <p>Authorized redirect URI to add in Google Cloud Console:<span class="redirect-url">http://127.0.0.1:5000/login/google/callback</span></p>
+      <a href="https://console.cloud.google.com/apis/credentials" target="_blank">→ Get credentials from Google Cloud Console</a>
+    </div>
+    {% endif %}
+
+    <div class="auth-divider"><span data-i18n="or_email">or sign up with email</span></div>
+
+    <form method="post" class="auth-form">
+      <div class="form-group">
+        <label data-i18n="full_name">Full Name</label>
+        <input type="text" name="name" required placeholder="Your full name" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label data-i18n="email">Email Address</label>
+        <input type="email" name="email" required placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label data-i18n="password">Password</label>
+        <input type="password" name="password" required placeholder="Create a password" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label data-i18n="confirm_password">Confirm Password</label>
+        <input type="password" name="confirm_password" required placeholder="Repeat password" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn-auth" data-i18n="register_btn">Create Account</button>
+    </form>
+    <p class="auth-footer">Already have an account?
+      <a href="{{ url_for('auth.login') }}" data-i18n="login_link">Login here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

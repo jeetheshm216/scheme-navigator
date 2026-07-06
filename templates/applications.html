@@ -1,0 +1,47 @@
+{# templates/applications.html #}
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>📌 My Applications</h1>
+    <p>Track the status of your government scheme applications</p>
+  </div>
+
+  {% if applications %}
+  <div class="applications-list">
+    {% for app in applications %}
+    <div class="app-card">
+      <div class="app-card-left">
+        <span class="cat-badge badge-{{ app.scheme.category }}">{{ app.scheme.category|upper }}</span>
+        <h3><a href="{{ url_for('schemes_bp.scheme_detail', slug=app.scheme.slug) }}">{{ app.scheme.name }}</a></h3>
+        <p class="app-date">Started: {{ app.created_at.strftime('%d %b %Y') }}</p>
+        {% if app.notes %}<p class="app-notes">📝 {{ app.notes }}</p>{% endif %}
+      </div>
+      <div class="app-card-right">
+        <div class="status-badge status-{{ app.status }}">{{ app.status|replace('_',' ')|title }}</div>
+        <form method="post" action="{{ url_for('main.update_application', app_id=app.id) }}" class="status-form">
+          <select name="status" class="status-select">
+            {% for s in ['interested','in_progress','submitted','approved','rejected'] %}
+            <option value="{{ s }}" {% if app.status==s %}selected{% endif %}>
+              {{ s|replace('_',' ')|title }}
+            </option>
+            {% endfor %}
+          </select>
+          <input type="text" name="notes" placeholder="Add notes..." value="{{ app.notes or '' }}" class="notes-input">
+          <button type="submit" class="btn-small">Update</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>No applications yet</h3>
+    <p>Start tracking your scheme applications by clicking "Track My Application" on any scheme page.</p>
+    <a href="{{ url_for('schemes_bp.all_schemes') }}" class="btn-primary">Browse Schemes</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{# templates/schemes/all.html #}
+{% extends "base.html" %}
+{% block title %}All Schemes{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 data-i18n="all_schemes_title">All Government Schemes</h1>
+    <p data-i18n="all_schemes_sub">Browse Central and State government schemes across all categories</p>
+  </div>
+
+  <div class="filter-bar">
+    <a href="{{ url_for('schemes_bp.all_schemes') }}"
+       class="filter-chip {% if not active_category %}active{% endif %}">All</a>
+    {% for cat, icon in [('health','🏥'),('housing','🏠'),('education','🎓'),('agriculture','🌾'),('finance','💰'),('social','🤝')] %}
+    <a href="{{ url_for('schemes_bp.all_schemes', category=cat) }}"
+       class="filter-chip {% if active_category == cat %}active{% endif %}">
+       {{ icon }} {{ cat|title }}
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if search_query %}
+  <div class="search-result-info">
+    Showing results for <strong>"{{ search_query }}"</strong>
+    <a href="{{ url_for('schemes_bp.all_schemes') }}">Clear ✕</a>
+  </div>
+  {% endif %}
+
+  <div class="scheme-grid">
+    {% for s in schemes %}
+    <div class="scheme-card cat-{{ s.category }}">
+      <div class="card-stripe stripe-{{ s.category }}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="cat-badge badge-{{ s.category }}">{{ s.category|upper }}</span>
+          {% if s.match_score %}
+          <span class="match-pill">⚡ {{ s.match_score|round|int }}%</span>
+          {% endif %}
+        </div>
+        <h3 class="card-title">
+          <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}">{{ s.name }}</a>
+        </h3>
+        <p class="card-desc">{{ s.short_desc }}</p>
+        <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}" class="btn-card-primary">View Details →</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state full-width">
+      <div class="empty-icon">🔍</div>
+      <h3>No schemes found</h3>
+      <p>Try a different search term or category.</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

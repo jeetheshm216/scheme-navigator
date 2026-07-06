@@ -1,0 +1,147 @@
+{# templates/schemes/detail.html #}
+{% extends "base.html" %}
+{% block title %}{{ scheme.name }}{% endblock %}
+
+{% block content %}
+<div class="container detail-container">
+
+  {# Breadcrumb #}
+  <div class="breadcrumb">
+    <a href="{{ url_for('main.dashboard') }}">Home</a> ›
+    <a href="{{ url_for('schemes_bp.all_schemes') }}">Schemes</a> ›
+    <a href="{{ url_for('schemes_bp.all_schemes', category=scheme.category) }}">{{ scheme.category|title }}</a> ›
+    <span>{{ scheme.name }}</span>
+  </div>
+
+  <div class="detail-grid">
+
+    {# LEFT COLUMN #}
+    <div class="detail-main">
+      <div class="detail-header">
+        <span class="cat-badge badge-{{ scheme.category }}">{{ scheme.category|upper }}</span>
+        <h1>{{ scheme.name }}</h1>
+        <p class="detail-ministry">{{ scheme.ministry }}</p>
+        {% if scheme.benefits %}
+        <div class="detail-benefit-banner">💰 {{ scheme.benefits }}</div>
+        {% endif %}
+        <p class="detail-desc">{{ scheme.description }}</p>
+      </div>
+
+      {# Eligibility #}
+      <div class="detail-section">
+        <h2>✅ Eligibility Criteria</h2>
+        <ul class="criteria-list">
+          {% for e in scheme.eligibility %}
+          <li>{{ e }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {# How to Apply #}
+      <div class="detail-section">
+        <h2>📝 How to Apply — Step by Step</h2>
+        <div class="steps-list">
+          {% for step in scheme.steps %}
+          <div class="step-item">
+            <div class="step-num">{{ loop.index }}</div>
+            <div class="step-body">
+              <div class="step-title">{{ step.title }}</div>
+              <div class="step-desc">{{ step.desc }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# Documents #}
+      <div class="detail-section">
+        <h2>📄 Required Documents</h2>
+        <div class="docs-grid">
+          {% for doc in scheme.documents %}
+          <div class="doc-chip">✓ {{ doc }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {# RIGHT SIDEBAR #}
+    <div class="detail-sidebar">
+
+      {# Apply CTA #}
+      <div class="sidebar-card cta-card">
+        <h3 data-i18n="ready_to_apply">Ready to Apply?</h3>
+        {% if scheme.website %}
+        <a href="{{ scheme.website }}" target="_blank" class="btn-primary full-width">
+          🌐 Official Website
+        </a>
+        {% endif %}
+        {% if current_user.is_authenticated %}
+        <form action="{{ url_for('schemes_bp.start_application', slug=scheme.slug) }}" method="post">
+          <button type="submit" class="btn-secondary full-width mt-8" data-i18n="track_application">
+            📌 Track My Application
+          </button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn-secondary full-width mt-8" data-i18n="login_to_track">
+          Login to Track Application
+        </a>
+        {% endif %}
+        {% if user_app %}
+        <div class="app-status-pill status-{{ user_app.status }}">
+          Status: {{ user_app.status|replace('_',' ')|title }}
+        </div>
+        {% endif %}
+      </div>
+
+      {# Quick Info #}
+      <div class="sidebar-card">
+        <h3>Quick Info</h3>
+        <div class="info-table">
+          <div class="info-row">
+            <span class="info-key">Ministry</span>
+            <span class="info-val">{{ scheme.ministry }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Category</span>
+            <span class="info-val">{{ scheme.category|title }}</span>
+          </div>
+          {% if scheme.benefits %}
+          <div class="info-row">
+            <span class="info-key">Benefit</span>
+            <span class="info-val">{{ scheme.benefits }}</span>
+          </div>
+          {% endif %}
+          {% if scheme.website %}
+          <div class="info-row">
+            <span class="info-key">Website</span>
+            <span class="info-val"><a href="{{ scheme.website }}" target="_blank">Official Link</a></span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Ask Chatbot #}
+      <div class="sidebar-card ask-ai-card">
+        <h3>💬 Ask AI Assistant</h3>
+        <p data-i18n="ask_ai_desc">Have questions? Ask our multilingual AI chatbot.</p>
+        <button class="btn-secondary full-width"
+                onclick="askChatbotAbout('{{ scheme.name }}')">
+          Ask about this scheme
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function askChatbotAbout(name) {
+  document.getElementById('chatbotPanel').classList.add('open');
+  document.getElementById('chatFabIcon').textContent = '✕';
+  document.getElementById('chatInput').value = 'How do I apply for ' + name + '?';
+  sendChatMessage();
+}
+</script>
+{% endblock %}

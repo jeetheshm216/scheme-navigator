@@ -1,0 +1,420 @@
+{# templates/dashboard.html #}
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-hero hero-dashboard">
+  <div class="hero-content">
+    <h1 data-i18n="dashboard_hello">Hello, {{ current_user.name.split()[0] }}! 👋</h1>
+    <p data-i18n="dashboard_sub">Your AI-matched government scheme recommendations</p>
+    {% if profile and profile.age %}
+    <div class="hero-pills">
+      <span class="hero-pill">{{ profile.state or 'All States' }}</span>
+      <span class="hero-pill">₹{{ '{:,.0f}'.format(profile.annual_income or 0) }}/yr</span>
+      <span class="hero-pill">{{ (profile.occupation or 'General').title() }}</span>
+    </div>
+    {% else %}
+    <a href="{{ url_for('main.profile') }}" class="btn-hero" data-i18n="complete_profile">Complete Profile for Personalised Results →</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="container">
+
+  {# ── Stats Row ── #}
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">{{ matched_schemes|length }}</div>
+      <div class="stat-lbl" data-i18n="stat_matched">Matched Schemes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ saved_ids|length }}</div>
+      <div class="stat-lbl" data-i18n="stat_saved">Saved</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ app_statuses|length }}</div>
+      <div class="stat-lbl" data-i18n="stat_applied">Applications</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="totalBeneficiariesStat">—</div>
+      <div class="stat-lbl">🎉 Beneficiaries</div>
+    </div>
+  </div>
+
+  {# ── Filter Bar ── #}
+  <div class="section-header">
+    <h2 data-i18n="your_schemes">Your Personalised Schemes</h2>
+    <span class="ml-badge">🤖 ML Matched</span>
+  </div>
+  <div class="filter-bar">
+    <button class="filter-chip active" data-cat="all" onclick="filterDashboard('all', this)">All</button>
+    <button class="filter-chip" data-cat="health"      onclick="filterDashboard('health', this)">🏥 Health</button>
+    <button class="filter-chip" data-cat="housing"     onclick="filterDashboard('housing', this)">🏠 Housing</button>
+    <button class="filter-chip" data-cat="education"   onclick="filterDashboard('education', this)">🎓 Education</button>
+    <button class="filter-chip" data-cat="agriculture" onclick="filterDashboard('agriculture', this)">🌾 Agriculture</button>
+    <button class="filter-chip" data-cat="finance"     onclick="filterDashboard('finance', this)">💰 Finance</button>
+    <button class="filter-chip" data-cat="social"      onclick="filterDashboard('social', this)">🤝 Social</button>
+  </div>
+
+  {# ── Scheme Grid ── #}
+  <div class="scheme-grid" id="schemeGrid">
+    {% for s in matched_schemes %}
+    <div class="scheme-card cat-{{ s.category }}" data-cat="{{ s.category }}">
+      <div class="card-stripe stripe-{{ s.category }}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="cat-badge badge-{{ s.category }}">{{ s.category|upper }}</span>
+          {% if s.match_score %}
+          <span class="match-pill">⚡ {{ s.match_score|round|int }}% match</span>
+          {% endif %}
+        </div>
+        <h3 class="card-title">
+          <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}">{{ s.name }}</a>
+        </h3>
+        <p class="card-desc">{{ s.short_desc }}</p>
+        {% if s.benefits %}
+        <div class="card-benefit">{{ s.benefits }}</div>
+        {% endif %}
+        <div class="card-actions">
+          <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}" class="btn-card-primary" data-i18n="view_apply">View &amp; Apply</a>
+          <button class="btn-card-save {% if s.id in saved_ids %}saved{% endif %}"
+                  onclick="toggleSave('{{ s.id }}', this)"
+                  title="{{ 'Remove from saved' if s.id in saved_ids else 'Save scheme' }}">
+            {{ '❤️' if s.id in saved_ids else '🤍' }}
+          </button>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state full-width">
+      <div class="empty-icon">🔍</div>
+      <h3 data-i18n="no_schemes_title">No schemes matched yet</h3>
+      <p data-i18n="no_schemes_desc">Complete your profile so our ML model can find the best schemes for you.</p>
+      <a href="{{ url_for('main.profile') }}" class="btn-primary" data-i18n="go_to_profile">Update Profile</a>
+    </div>
+    {% endfor %}
+  </div>
+
+
+  {# ══════════════════════════════════════════════════════════
+     BENEFICIARIES & REVIEWS SECTION
+  ══════════════════════════════════════════════════════════ #}
+
+  <div class="section-header" style="margin-top:3rem;">
+    <h2>🎉 Beneficiaries &amp; Reviews</h2>
+    <span class="ml-badge" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;">✨ Website Applicants</span>
+  </div>
+  <p style="color:var(--text-secondary);margin-bottom:1.5rem;font-size:.95rem;">
+    Real people who applied through SchemeNavigator and their experiences with these schemes.
+  </p>
+
+  {# Tabs #}
+  <div class="bnr-tabs">
+    <button class="bnr-tab active" onclick="switchBnrTab('top-reviews', this)">🌟 Top Reviews</button>
+    <button class="bnr-tab" onclick="switchBnrTab('my-schemes', this)">📋 My Applied Schemes</button>
+    <button class="bnr-tab" onclick="switchBnrTab('write-review', this)">✍️ Write a Review</button>
+  </div>
+
+  {# ── Tab: Top Reviews ── #}
+  <div class="bnr-panel active" id="tab-top-reviews">
+    <div id="topReviewsGrid" class="reviews-grid">
+      <div class="review-skeleton">Loading reviews…</div>
+    </div>
+  </div>
+
+  {# ── Tab: My Applied Schemes ── #}
+  <div class="bnr-panel" id="tab-my-schemes">
+    <div id="mySchemesGrid" class="my-schemes-grid">
+      <div class="review-skeleton">Loading your scheme data…</div>
+    </div>
+  </div>
+
+  {# ── Tab: Write a Review ── #}
+  <div class="bnr-panel" id="tab-write-review">
+    <div class="write-review-card">
+      <h3>Share your experience</h3>
+      <p class="wr-sub">Have you benefited from a scheme you applied through our website? Help others by leaving a review.</p>
+      <div class="wr-scheme-select">
+        <label for="reviewSchemeSlug">Select Scheme</label>
+        <select id="reviewSchemeSlug">
+          <option value="">-- Choose a scheme --</option>
+          {% for s in matched_schemes %}
+          <option value="{{ s.slug }}">{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="wr-rating-row">
+        <label>Your Rating</label>
+        <div class="star-picker" id="starPicker">
+          <span class="star" data-val="1">★</span>
+          <span class="star" data-val="2">★</span>
+          <span class="star" data-val="3">★</span>
+          <span class="star" data-val="4">★</span>
+          <span class="star" data-val="5">★</span>
+        </div>
+        <input type="hidden" id="selectedRating" value="0">
+      </div>
+      <div class="wr-comment">
+        <label for="reviewComment">Your Experience</label>
+        <textarea id="reviewComment" rows="4" placeholder="Describe how the scheme helped you, the application process, time taken, etc."></textarea>
+      </div>
+      <button class="btn-submit-review" onclick="submitReview()">Submit Review</button>
+      <div id="reviewMsg" style="margin-top:.75rem;font-size:.9rem;"></div>
+    </div>
+  </div>
+
+</div>
+
+{# ── Review Modal ── #}
+<div class="modal-overlay" id="reviewModal" onclick="closeReviewModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('reviewModal').classList.remove('open')">✕</button>
+    <h3 id="modalSchemeTitle">Reviews</h3>
+    <div id="modalReviewsList" class="modal-reviews-list"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<style>
+.bnr-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.bnr-tab{padding:.55rem 1.25rem;border-radius:2rem;border:2px solid var(--border);background:var(--card-bg);color:var(--text-secondary);font-weight:600;font-size:.88rem;cursor:pointer;transition:.2s}
+.bnr-tab.active,.bnr-tab:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.bnr-panel{display:none}
+.bnr-panel.active{display:block}
+
+.reviews-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:1.25rem}
+.review-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:1.25rem;transition:.2s}
+.review-card:hover{box-shadow:0 4px 20px rgba(0,0,0,.08)}
+.rv-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.6rem}
+.rv-scheme{font-size:.8rem;font-weight:700;padding:.2rem .6rem;border-radius:1rem;text-transform:uppercase;letter-spacing:.04em}
+.rv-stars{color:#f59e0b;font-size:1.1rem;letter-spacing:2px}
+.rv-comment{font-size:.9rem;color:var(--text-secondary);line-height:1.5;margin:.5rem 0}
+.rv-meta{font-size:.78rem;color:var(--text-muted,#9ca3af);display:flex;justify-content:space-between;margin-top:.6rem}
+.rv-meta strong{color:var(--text-primary)}
+.review-skeleton{padding:2rem;text-align:center;color:var(--text-secondary);font-style:italic}
+
+.my-schemes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem}
+.ms-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:1.25rem}
+.ms-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.ms-name{font-weight:700;font-size:1rem;color:var(--text-primary)}
+.ms-count{font-size:.8rem;background:#dcfce7;color:#166534;padding:.25rem .65rem;border-radius:1rem;font-weight:600}
+.ms-rating{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;font-size:.9rem;color:var(--text-secondary)}
+.ms-rating .stars{color:#f59e0b}
+.ms-reviews-btn{font-size:.82rem;color:var(--primary);cursor:pointer;text-decoration:underline;border:none;background:none;padding:0}
+.ms-empty{grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--text-secondary)}
+
+.write-review-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:1.75rem;max-width:560px}
+.write-review-card h3{margin-bottom:.3rem;font-size:1.15rem}
+.wr-sub{color:var(--text-secondary);font-size:.9rem;margin-bottom:1.25rem}
+.wr-scheme-select,.wr-comment{margin-bottom:1rem}
+.wr-scheme-select label,.wr-comment label{display:block;font-weight:600;font-size:.88rem;margin-bottom:.4rem;color:var(--text-secondary)}
+.wr-scheme-select select,.wr-comment textarea{width:100%;padding:.6rem .85rem;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text-primary);font-size:.92rem;resize:vertical}
+.wr-rating-row{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.wr-rating-row label{font-weight:600;font-size:.88rem;color:var(--text-secondary)}
+.star-picker .star{font-size:1.75rem;color:#d1d5db;cursor:pointer;transition:.15s}
+.star-picker .star.lit{color:#f59e0b}
+.btn-submit-review{background:var(--primary);color:#fff;border:none;padding:.7rem 1.75rem;border-radius:2rem;font-weight:700;font-size:.95rem;cursor:pointer;transition:.2s}
+.btn-submit-review:hover{opacity:.88}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--card-bg);border-radius:20px;padding:1.75rem;max-width:520px;width:90%;max-height:78vh;overflow-y:auto;position:relative}
+.modal-close{position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text-secondary)}
+.modal-box h3{margin-bottom:1rem;font-size:1.1rem}
+.modal-reviews-list{display:flex;flex-direction:column;gap:1rem}
+.modal-rv{border:1px solid var(--border);border-radius:12px;padding:1rem}
+</style>
+
+<script>
+function filterDashboard(cat, btn) {
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.scheme-card').forEach(card => {
+    card.style.display = (cat === 'all' || card.dataset.cat === cat) ? '' : 'none';
+  });
+}
+
+function toggleSave(schemeId, btn) {
+  fetch('/save/' + schemeId, {method:'POST', headers:{'X-Requested-With':'XMLHttpRequest'}})
+    .then(r => r.json())
+    .then(d => {
+      btn.textContent = d.saved ? '❤️' : '🤍';
+      btn.classList.toggle('saved', d.saved);
+    });
+}
+
+let _bnrData = null;
+
+async function loadBnrData() {
+  if (_bnrData) return _bnrData;
+  try {
+    const res = await fetch('/api/dashboard/beneficiaries-reviews');
+    _bnrData = await res.json();
+  } catch(e) {
+    _bnrData = {total_beneficiaries: 0, user_schemes: [], top_reviews: []};
+  }
+  return _bnrData;
+}
+
+function starsHtml(rating) {
+  let s = '';
+  for (let i = 1; i <= 5; i++) s += i <= rating ? '★' : '☆';
+  return s;
+}
+
+function catColor(cat) {
+  const map = {
+    health:'#dcfce7;color:#166534', housing:'#dbeafe;color:#1e40af',
+    education:'#fef9c3;color:#854d0e', agriculture:'#d1fae5;color:#065f46',
+    finance:'#fce7f3;color:#9d174d', social:'#ede9fe;color:#6b21a8'
+  };
+  return 'background:' + (map[cat] || '#f3f4f6;color:#374151');
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function renderTopReviews() {
+  const d = await loadBnrData();
+  document.getElementById('totalBeneficiariesStat').textContent =
+    (d.total_beneficiaries || 0).toLocaleString('en-IN');
+
+  const grid = document.getElementById('topReviewsGrid');
+  if (!d.top_reviews || d.top_reviews.length === 0) {
+    grid.innerHTML = '<div class="review-skeleton">No reviews yet. Be the first to share your experience!</div>';
+    return;
+  }
+  grid.innerHTML = d.top_reviews.map(r =>
+    '<div class="review-card">' +
+      '<div class="rv-top">' +
+        '<span class="rv-scheme" style="' + catColor(r.category) + '">' + escHtml(r.category || 'scheme') + '</span>' +
+        '<span class="rv-stars" title="' + r.rating + '/5">' + starsHtml(r.rating) + '</span>' +
+      '</div>' +
+      '<div style="font-weight:600;font-size:.92rem;margin-bottom:.25rem;">' + escHtml(r.scheme_name) + '</div>' +
+      '<div class="rv-comment">&ldquo;' + escHtml(r.comment || 'No comment provided.') + '&rdquo;</div>' +
+      '<div class="rv-meta"><span>👤 <strong>' + escHtml(r.user_name) + '</strong></span><span>' + escHtml(r.date) + '</span></div>' +
+    '</div>'
+  ).join('');
+}
+
+async function renderMySchemes() {
+  const d = await loadBnrData();
+  const grid = document.getElementById('mySchemesGrid');
+  if (!d.user_schemes || d.user_schemes.length === 0) {
+    grid.innerHTML =
+      '<div class="ms-empty">' +
+        '<div style="font-size:2.5rem;margin-bottom:.5rem">📋</div>' +
+        '<p>You haven\'t applied to any schemes yet.</p>' +
+        '<a href="/schemes" style="display:inline-block;margin-top:.75rem;background:var(--primary);color:#fff;padding:.55rem 1.25rem;border-radius:2rem;font-weight:600;text-decoration:none">Explore Schemes</a>' +
+      '</div>';
+    return;
+  }
+  grid.innerHTML = d.user_schemes.map(function(s) {
+    const reviewsBtn = s.reviews && s.reviews.length > 0
+      ? '<button class="ms-reviews-btn" onclick=\'openReviewModal(' + JSON.stringify(s) + ')\'>View ' + s.reviews.length + ' review' + (s.reviews.length > 1 ? 's' : '') + '</button>'
+      : '';
+    return '<div class="ms-card">' +
+      '<div class="ms-top">' +
+        '<div class="ms-name">' + escHtml(s.scheme_name) + '</div>' +
+        '<div class="ms-count">✅ ' + s.approved_count + ' beneficiar' + (s.approved_count === 1 ? 'y' : 'ies') + '</div>' +
+      '</div>' +
+      '<div class="ms-rating">' +
+        '<span class="stars">' + starsHtml(Math.round(s.avg_rating)) + '</span>' +
+        '<span>' + (s.avg_rating > 0 ? s.avg_rating + '/5' : 'No ratings yet') + '</span>' +
+        reviewsBtn +
+      '</div>' +
+      '<span class="rv-scheme" style="' + catColor(s.category) + '">' + escHtml((s.category || '').toUpperCase()) + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function switchBnrTab(tab, btn) {
+  document.querySelectorAll('.bnr-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.bnr-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'top-reviews') renderTopReviews();
+  if (tab === 'my-schemes')  renderMySchemes();
+}
+
+function openReviewModal(schemeData) {
+  document.getElementById('modalSchemeTitle').textContent = schemeData.scheme_name + ' — Reviews';
+  const list = document.getElementById('modalReviewsList');
+  if (!schemeData.reviews || schemeData.reviews.length === 0) {
+    list.innerHTML = '<p style="color:var(--text-secondary)">No reviews for this scheme yet.</p>';
+  } else {
+    list.innerHTML = schemeData.reviews.map(r =>
+      '<div class="modal-rv">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center">' +
+          '<strong>' + escHtml(r.user_name) + '</strong>' +
+          '<span style="color:#f59e0b">' + starsHtml(r.rating) + '</span>' +
+        '</div>' +
+        '<p style="margin:.5rem 0;font-size:.9rem;color:var(--text-secondary)">&ldquo;' + escHtml(r.comment) + '&rdquo;</p>' +
+        '<small style="color:#9ca3af">' + escHtml(r.date) + '</small>' +
+      '</div>'
+    ).join('');
+  }
+  document.getElementById('reviewModal').classList.add('open');
+}
+
+function closeReviewModal(e) {
+  if (e.target.id === 'reviewModal') e.target.classList.remove('open');
+}
+
+document.querySelectorAll('.star').forEach(function(star) {
+  star.addEventListener('click', function() {
+    var val = parseInt(this.dataset.val);
+    document.getElementById('selectedRating').value = val;
+    document.querySelectorAll('.star').forEach(function(s) {
+      s.classList.toggle('lit', parseInt(s.dataset.val) <= val);
+    });
+  });
+});
+
+async function submitReview() {
+  var slug    = document.getElementById('reviewSchemeSlug').value;
+  var rating  = parseInt(document.getElementById('selectedRating').value);
+  var comment = document.getElementById('reviewComment').value.trim();
+  var msg     = document.getElementById('reviewMsg');
+
+  if (!slug)   { msg.style.color='#dc2626'; msg.textContent='Please select a scheme.'; return; }
+  if (!rating) { msg.style.color='#dc2626'; msg.textContent='Please select a rating.'; return; }
+
+  var form = new FormData();
+  form.append('rating', rating);
+  form.append('comment', comment);
+
+  try {
+    var res = await fetch('/review/' + slug, {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest'},
+      body: form,
+    });
+    var d = await res.json();
+    if (d.ok) {
+      msg.style.color = '#16a34a';
+      msg.textContent = '✅ Review submitted! Thank you for sharing.';
+      _bnrData = null;
+      document.getElementById('reviewSchemeSlug').value = '';
+      document.getElementById('reviewComment').value = '';
+      document.getElementById('selectedRating').value = '0';
+      document.querySelectorAll('.star').forEach(function(s) { s.classList.remove('lit'); });
+    } else {
+      msg.style.color = '#dc2626';
+      msg.textContent = d.error || 'Something went wrong.';
+    }
+  } catch(e) {
+    msg.style.color = '#dc2626';
+    msg.textContent = 'Network error. Please try again.';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  renderTopReviews();
+});
+</script>
+{% endblock %}

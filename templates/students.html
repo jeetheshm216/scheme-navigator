@@ -1,0 +1,608 @@
+{# templates/students.html #}
+{% extends "base.html" %}
+{% block title %}Student Schemes & Scholarships{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── STUDENT HERO ──────────────────────────────────────── */
+  .student-hero {
+    background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 50%, #388e3c 100%);
+    padding: 56px 24px 44px;
+    text-align: center;
+    color: white;
+    position: relative;
+    overflow: hidden;
+  }
+  .student-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; right: 0;
+    height: 40px;
+    background: var(--bg);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+  .student-hero-inner { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; }
+  .student-hero-icon { font-size: 64px; margin-bottom: 16px; display: block;
+    animation: floatIcon 3s ease-in-out infinite; }
+  @keyframes floatIcon { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .student-hero h1 { font-size: 36px; font-weight: 800; margin-bottom: 12px; text-shadow: 0 2px 10px rgba(0,0,0,.2); }
+  .student-hero p  { font-size: 16px; opacity: .88; max-width: 580px; margin: 0 auto 28px; }
+  .student-hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 36px; }
+  .btn-student-primary { background: white; color: var(--green); font-size: 14px; font-weight: 700; padding: 12px 24px; border-radius: 8px; text-decoration: none; transition: all .2s; }
+  .btn-student-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.15); text-decoration: none; color: var(--green); }
+  .btn-student-secondary { background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.45); color: white; font-size: 14px; font-weight: 600; padding: 11px 24px; border-radius: 8px; text-decoration: none; transition: background .2s; }
+  .btn-student-secondary:hover { background: rgba(255,255,255,.28); text-decoration: none; color: white; }
+  .student-hero-stats { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+  .shs-item { text-align: center; }
+  .shs-num  { display: block; font-size: 30px; font-weight: 800; }
+  .shs-lbl  { font-size: 12px; opacity: .7; }
+
+  /* ── SCHOLARSHIP TYPES ──────────────────────────────────── */
+  .sch-type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .sch-type-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; transition: all .2s; text-decoration: none; }
+  .sch-type-card:hover, .sch-type-card.active { border-color: var(--education); background: #e8f5e9; text-decoration: none; }
+  .sch-type-icon { font-size: 28px; margin-bottom: 8px; }
+  .sch-type-name { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .sch-type-count { font-size: 11px; color: var(--muted); }
+
+  /* ── SCHEME CARDS ───────────────────────────────────────── */
+  .student-scheme-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(30,95,50,.06);
+    transition: box-shadow .2s, transform .2s;
+    display: flex;
+    flex-direction: column;
+  }
+  .student-scheme-card:hover { box-shadow: 0 8px 24px rgba(30,95,50,.14); transform: translateY(-3px); }
+  .ssc-header { padding: 18px 18px 12px; display: flex; align-items: flex-start; gap: 12px; border-bottom: 1px solid #f3f4f6; }
+  .ssc-icon { width: 46px; height: 46px; border-radius: 10px; background: #e8f5e9; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .ssc-meta { flex: 1; min-width: 0; }
+  .ssc-badge { display: inline-block; background: #e8f5e9; color: var(--education); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-bottom: 5px; }
+  .ssc-name { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .ssc-ministry { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .ssc-body { padding: 14px 18px; flex: 1; }
+  .ssc-desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 12px; }
+  .ssc-benefit { display: flex; align-items: center; gap: 6px; background: var(--green-lt); color: var(--green); font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 6px; margin-bottom: 12px; }
+  .ssc-eligibility { margin-bottom: 12px; }
+  .ssc-elig-title { font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+  .ssc-elig-list { list-style: none; padding: 0; }
+  .ssc-elig-list li { font-size: 12px; color: var(--muted); padding: 3px 0 3px 16px; position: relative; border-bottom: 1px solid #f8f9fa; }
+  .ssc-elig-list li:last-child { border: none; }
+  .ssc-elig-list li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+  .ssc-footer { padding: 12px 18px; background: var(--bg); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .ssc-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; transition: color .15s; }
+  .ssc-link:hover { color: var(--navy); }
+  .ssc-btn { background: var(--education); color: white; font-size: 12px; font-weight: 600; padding: 7px 16px; border-radius: 6px; border: none; cursor: pointer; transition: background .15s; text-decoration: none; white-space: nowrap; }
+  .ssc-btn:hover { background: #1b5e20; color: white; text-decoration: none; }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  .student-layout { display: grid; grid-template-columns: 1fr 280px; gap: 24px; max-width: 1280px; margin: 0 auto; padding: 28px 24px; align-items: start; }
+  .student-sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 80px; }
+  .ss-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(30,95,50,.05); }
+  .ss-card h4 { font-size: 13px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 12px; }
+  .ss-link { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); padding: 8px 10px; border-radius: 8px; text-decoration: none; transition: background .12s; }
+  .ss-link:hover { background: #e8f5e9; text-decoration: none; }
+  .ss-countdown { text-align: center; background: linear-gradient(135deg, #1b5e20, #2e7d32); color: white; border-radius: 10px; padding: 14px; margin-bottom: 8px; }
+  .ss-countdown-num { font-size: 24px; font-weight: 800; }
+  .ss-countdown-lbl { font-size: 11px; opacity: .8; }
+  .deadline-item { display: flex; justify-content: space-between; font-size: 12px; padding: 7px 0; border-bottom: 1px solid #f3f4f6; }
+  .deadline-item:last-child { border: none; }
+  .deadline-date { font-weight: 700; color: var(--health); }
+
+  /* ── SEARCH BAR (Windows-style) ────────────────────────── */
+  .student-search-row { 
+    display: flex; 
+    gap: 10px; 
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+    padding: 12px 16px;
+    border-radius: 24px;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: all 0.2s ease;
+    align-items: center;
+  }
+  .student-search-row:focus-within {
+    border-color: #0078d4;
+    box-shadow: 0 2px 12px rgba(0, 120, 212, 0.15);
+    background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
+  }
+  .student-search-row::before {
+    content: '🔍';
+    font-size: 16px;
+    margin-right: 8px;
+    color: #666;
+    flex-shrink: 0;
+  }
+  .student-search-input { 
+    flex: 1; 
+    border: none; 
+    background: transparent;
+    padding: 8px 12px; 
+    font-size: 14px; 
+    outline: none; 
+    transition: color .15s;
+    color: #333;
+  }
+  .student-search-input::placeholder {
+    color: #999;
+  }
+  .student-search-input:focus { 
+    color: #0078d4;
+  }
+  .student-search-btn { 
+    background: linear-gradient(135deg, #0078d4 0%, #1084d7 100%);
+    color: white; 
+    border: none; 
+    padding: 10px 20px; 
+    border-radius: 6px; 
+    font-size: 13px; 
+    font-weight: 600; 
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .student-search-btn:hover {
+    background: linear-gradient(135deg, #106ebe 0%, #1a7fd7 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 120, 212, 0.25);
+  }
+  .student-search-btn:active {
+    transform: translateY(0);
+  }
+  
+  /* ── FLOATING SEARCH BUTTON ─────────────────────────────── */
+  .floating-search-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--education), #2e7d32);
+    color: white;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(46, 125, 50, 0.4);
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+  }
+  .floating-search-btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 24px rgba(46, 125, 50, 0.6);
+  }
+  .floating-search-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* ── DROPDOWN SCHEMES ───────────────────────────────────── */
+  .sch-dropdown-container {
+    position: relative;
+    display: inline-block;
+    width: 100%;
+  }
+  .sch-dropdown-btn {
+    width: 100%;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .sch-dropdown-btn:hover, .sch-dropdown-btn.active {
+    border-color: var(--education);
+    background: #e8f5e9;
+  }
+  .sch-dropdown-icon { font-size: 28px; }
+  .sch-dropdown-name { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .sch-dropdown-count { font-size: 11px; color: var(--muted); }
+  .sch-dropdown-arrow {
+    margin-left: 8px;
+    transition: transform 0.3s;
+  }
+  .sch-dropdown-btn.open .sch-dropdown-arrow {
+    transform: rotate(180deg);
+  }
+
+  .sch-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    z-index: 100;
+  }
+  .sch-dropdown-menu.open {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .sch-dropdown-menu::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sch-dropdown-menu::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sch-dropdown-menu::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 3px;
+  }
+  .sch-dropdown-menu::-webkit-scrollbar-thumb:hover {
+    background: #999;
+  }
+
+  .sch-dropdown-item {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .sch-dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .sch-dropdown-item:hover {
+    background: #f8f9fa;
+  }
+  .sch-dropdown-item-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .sch-dropdown-item-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .sch-dropdown-item-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sch-dropdown-item-ministry {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── OVERLAY FOR DROPDOWN ───────────────────────────────── */
+  .dropdown-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    z-index: 50;
+    display: none;
+  }
+  .dropdown-overlay.active {
+    display: block;
+  }
+
+  @media (max-width: 900px) { .student-layout { grid-template-columns: 1fr; } .student-sidebar { position: static; } }
+  @media (max-width: 640px) { .student-hero h1 { font-size: 26px; } .sch-type-grid { grid-template-columns: repeat(2, 1fr); } .floating-search-btn { bottom: 20px; right: 20px; width: 48px; height: 48px; font-size: 20px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── HERO SECTION ────────────────────────────────────────── #}
+<div class="student-hero">
+  <div class="student-hero-inner">
+    <span class="student-hero-icon">🎓</span>
+    <h1 data-i18n="student_title">Student Education Schemes</h1>
+    <p data-i18n="student_sub">Scholarships, fellowships, and financial aid for students across India</p>
+    <div class="student-hero-ctas">
+      <a href="https://scholarships.gov.in" target="_blank" class="btn-student-primary">
+        🌐 National Scholarship Portal →
+      </a>
+      <a href="{{ url_for('schemes_bp.all_schemes', category='education') }}" class="btn-student-secondary">
+        Browse All Education Schemes
+      </a>
+    </div>
+    <div class="student-hero-stats">
+      <div class="shs-item">
+        <span class="shs-num">{{ schemes|length }}</span>
+        <span class="shs-lbl">Active Schemes</span>
+      </div>
+      <div class="shs-item">
+        <span class="shs-num">₹20K+</span>
+        <span class="shs-lbl">Max Scholarship/yr</span>
+      </div>
+      <div class="shs-item">
+        <span class="shs-num">100%</span>
+        <span class="shs-lbl">Online Application</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── MAIN LAYOUT ─────────────────────────────────────────── #}
+<div class="student-layout">
+
+  {# LEFT COLUMN #}
+  <div>
+
+    {# Scholarship Type Filters — with dropdown for All Scholarships #}
+    <div class="sch-type-grid" style="margin-top: 4px;">
+      <div class="sch-dropdown-container">
+        <button class="sch-dropdown-btn {{ 'active' if not filter_type else '' }}" id="schDropdownBtn" onclick="toggleSchemeDropdown()">
+          <div class="sch-dropdown-icon">📚</div>
+          <div class="sch-dropdown-name">All Scholarships</div>
+          <div class="sch-dropdown-count">{{ schemes|length }} schemes</div>
+          <span class="sch-dropdown-arrow">▼</span>
+        </button>
+        <div class="sch-dropdown-menu" id="schDropdownMenu">
+          {% for s in schemes %}
+          <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}" class="sch-dropdown-item">
+            <div class="sch-dropdown-item-icon">🎓</div>
+            <div class="sch-dropdown-item-content">
+              <div class="sch-dropdown-item-name">{{ s.name }}</div>
+              <div class="sch-dropdown-item-ministry">{{ s.ministry if s.ministry else 'Government Scheme' }}</div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      <a href="{{ url_for('main.students', type='central') }}" class="sch-type-card {{ 'active' if filter_type=='central' else '' }}">
+        <div class="sch-type-icon">🏛️</div>
+        <div class="sch-type-name">Central Govt</div>
+        <div class="sch-type-count">Ministry-funded</div>
+      </a>
+      <a href="{{ url_for('main.students', type='merit') }}" class="sch-type-card {{ 'active' if filter_type=='merit' else '' }}">
+        <div class="sch-type-icon">🏆</div>
+        <div class="sch-type-name">Merit-Based</div>
+        <div class="sch-type-count">For top students</div>
+      </a>
+      <a href="{{ url_for('main.students', type='minority') }}" class="sch-type-card {{ 'active' if filter_type=='minority' else '' }}">
+        <div class="sch-type-icon">🤝</div>
+        <div class="sch-type-name">SC/ST/OBC</div>
+        <div class="sch-type-count">Reserved categories</div>
+      </a>
+    </div>
+
+    {# Search Input - Windows-style #}
+    <form method="get" action="{{ url_for('main.students') }}" class="student-search-row">
+      <input type="text" name="q" class="student-search-input"
+             placeholder="Search scholarships, fellowships..."
+             value="{{ search_query or '' }}"
+             id="searchInputField">
+      <button type="submit" class="student-search-btn" id="searchSubmitBtn">Search</button>
+    </form>
+
+    <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+      Showing <strong style="color:var(--navy)">{{ schemes|length }}</strong> education scheme{% if schemes|length != 1 %}s{% endif %}
+    </div>
+
+    {# Scheme Cards #}
+    <div class="scheme-grid">
+      {% for s in schemes %}
+      <div class="student-scheme-card">
+        <div class="ssc-header">
+          <div class="ssc-icon">🎓</div>
+          <div class="ssc-meta">
+            <span class="ssc-badge">EDUCATION</span>
+            <div class="ssc-name">{{ s.name }}</div>
+            <div class="ssc-ministry">{{ s.ministry }}</div>
+          </div>
+        </div>
+        <div class="ssc-body">
+          <p class="ssc-desc">{{ s.short_desc }}</p>
+          {% if s.benefits %}
+          <div class="ssc-benefit">💰 {{ s.benefits }}</div>
+          {% endif %}
+          {% if s.eligibility %}
+          <div class="ssc-eligibility">
+            <div class="ssc-elig-title">Eligibility Requirements:</div>
+            <ul class="ssc-elig-list">
+              {% for e in s.eligibility[:3] %}
+              <li>{{ e }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+        </div>
+        <div class="ssc-footer">
+          {% if s.website %}
+          <a href="{{ s.website }}" target="_blank" class="ssc-link">🌐 Official Site</a>
+          {% else %}
+          <span></span>
+          {% endif %}
+          <a href="{{ url_for('schemes_bp.scheme_detail', slug=s.slug) }}" class="ssc-btn">View & Apply →</a>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state full-width">
+        <div class="empty-icon">🔍</div>
+        <h3>No education schemes found</h3>
+        <p>Try a different search or <a href="{{ url_for('main.students') }}">browse all student schemes</a>.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# SIDEBAR #}
+  <aside class="student-sidebar">
+
+    {# Application Deadlines #}
+    <div class="ss-card">
+      <div class="ss-countdown">
+        <div class="ss-countdown-num">⏰</div>
+        <div class="ss-countdown-lbl">NSP Portal Open</div>
+      </div>
+      <h4>📅 Key Deadlines</h4>
+      <div class="deadline-item"><span>NSP Pre-Matric</span><span class="deadline-date">Oct 31</span></div>
+      <div class="deadline-item"><span>NSP Post-Matric</span><span class="deadline-date">Nov 30</span></div>
+      <div class="deadline-item"><span>PM Scholarship</span><span class="deadline-date">Dec 31</span></div>
+      <div class="deadline-item"><span>PMKVY Registration</span><span class="deadline-date">Rolling</span></div>
+    </div>
+
+    {# Quick Links #}
+    <div class="ss-card">
+      <h4>🔗 Official Portals</h4>
+      <a href="https://scholarships.gov.in" target="_blank" class="ss-link">🌐 National Scholarship Portal</a>
+      <a href="https://pmkvy.gov.in" target="_blank" class="ss-link">🛠️ Skill India (PMKVY)</a>
+      <a href="https://aicte-india.org" target="_blank" class="ss-link">🎓 AICTE Scholarships</a>
+      <a href="https://ugc.ac.in" target="_blank" class="ss-link">📚 UGC Fellowships</a>
+      <a href="https://dst.gov.in" target="_blank" class="ss-link">🔬 DST Scholarships</a>
+    </div>
+
+    {# Document Checklist #}
+    <div class="ss-card">
+      <h4>📋 Document Checklist</h4>
+      <ul style="list-style:none;padding:0;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Aadhaar Card</li>
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Aadhaar-linked Bank Account</li>
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Previous Marksheets</li>
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Income Certificate</li>
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Bonafide Certificate</li>
+        <li style="padding:6px 0;border-bottom:1px solid #f3f4f6;">✓ Caste Certificate (if SC/ST/OBC)</li>
+        <li style="padding:6px 0;">✓ Passport Photo</li>
+      </ul>
+    </div>
+
+    {% if not current_user.is_authenticated %}
+    <div class="ss-card" style="background:var(--navy-light);border-color:#90caf9;">
+      <h4>🎯 Get Matched Scholarships</h4>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Sign in to get personalised scholarship recommendations based on your profile.</p>
+      <a href="{{ url_for('auth.login') }}" class="btn-primary full-width" style="font-size:13px;">Login Free →</a>
+    </div>
+    {% endif %}
+
+  </aside>
+</div>
+
+{# Floating Search Button #}
+<button class="floating-search-btn" id="floatingSearchBtn" title="Search scholarships" onclick="focusSearchFromFloating()">🔍</button>
+<div class="dropdown-overlay" id="dropdownOverlay" onclick="closeAllDropdowns()"></div>
+
+<script>
+// ── Dropdown functionality ──────────────────────────────────
+function toggleSchemeDropdown() {
+  const menu = document.getElementById('schDropdownMenu');
+  const btn = document.getElementById('schDropdownBtn');
+  const overlay = document.getElementById('dropdownOverlay');
+  const isOpen = menu.classList.contains('open');
+  
+  if (isOpen) {
+    menu.classList.remove('open');
+    btn.classList.remove('open');
+    overlay.classList.remove('active');
+  } else {
+    menu.classList.add('open');
+    btn.classList.add('open');
+    overlay.classList.add('active');
+  }
+}
+
+function closeAllDropdowns() {
+  const menu = document.getElementById('schDropdownMenu');
+  const btn = document.getElementById('schDropdownBtn');
+  const overlay = document.getElementById('dropdownOverlay');
+  
+  menu.classList.remove('open');
+  btn.classList.remove('open');
+  overlay.classList.remove('active');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+  const container = document.querySelector('.sch-dropdown-container');
+  if (container && !container.contains(e.target) && e.target.id !== 'floatingSearchBtn') {
+    closeAllDropdowns();
+  }
+});
+
+// Close dropdown when a scheme is selected (handled by navigation)
+document.querySelectorAll('.sch-dropdown-item').forEach(item => {
+  item.addEventListener('click', closeAllDropdowns);
+});
+
+// ── Floating search button functionality ──────────────────
+function focusSearchFromFloating() {
+  const searchInput = document.getElementById('searchInputField');
+  const searchForm = document.querySelector('.student-search-row');
+  
+  if (searchInput) {
+    searchInput.focus();
+    // Optionally scroll to search
+    searchForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+// Hide floating button if search bar is visible (mobile devices)
+window.addEventListener('resize', updateFloatingButtonVisibility);
+updateFloatingButtonVisibility();
+
+function updateFloatingButtonVisibility() {
+  const btn = document.getElementById('floatingSearchBtn');
+  // Hide on very small screens or when search bar is visible
+  if (window.innerWidth < 768) {
+    btn.style.opacity = '0.8';
+  } else {
+    btn.style.opacity = '1';
+  }
+}
+
+// Keyboard shortcut: Ctrl/Cmd + K to open search
+document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    focusSearchFromFloating();
+  }
+});
+
+// ── Enhance dropdown scrolling with mouse wheel ──────────────
+const dropdown = document.getElementById('schDropdownMenu');
+if (dropdown) {
+  dropdown.addEventListener('wheel', function(e) {
+    // Allow normal scrolling within dropdown
+    if (this.scrollHeight > this.clientHeight) {
+      // Scroll naturally
+      return;
+    }
+  });
+  
+  // Improve touch scroll on mobile
+  let lastY = 0;
+  dropdown.addEventListener('touchstart', function(e) {
+    lastY = e.touches[0].clientY;
+  });
+  
+  dropdown.addEventListener('touchmove', function(e) {
+    const deltaY = e.touches[0].clientY - lastY;
+    lastY = e.touches[0].clientY;
+    // Allow natural scrolling
+  }, { passive: true });
+}
+</script>
+
+{% endblock %}
